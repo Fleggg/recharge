@@ -1,6 +1,6 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 3.5](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.5.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.6](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.6.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
@@ -26,6 +26,7 @@ L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le tél
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.6](apk/Recharge-e2008-3.6.apk) | 26 décembre 2026 | Titre de l'alerte raccourci : il n'est plus coupé sur l'écran verrouillé |
 | [3.5](apk/Recharge-e2008-3.5.apk) | 26 décembre 2026 | Un cran à 80 % sur la poignée de droite |
 | [3.4](apk/Recharge-e2008-3.4.apk) | 26 décembre 2026 | Nouvelle version cherchée à chaque ouverture, au lieu d'une fois par heure |
 | [3.3](apk/Recharge-e2008-3.3.apk) | 26 décembre 2026 | Suivi de la recharge plus lisible : une batterie qui se remplit, un repère à la cible |

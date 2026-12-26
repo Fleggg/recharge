@@ -150,11 +150,8 @@ object Alerte {
             NotificationChannel(CANAL, "Fin de recharge", NotificationManager.IMPORTANCE_HIGH),
         )
         val reste = recharge.minutesRestantes(maintenant)
-        val titre = when (reste) {
-            0 -> "La recharge est terminée"
-            1 -> "Recharge terminée dans 1 minute"
-            else -> "Recharge terminée dans $reste minutes"
-        }
+        // Court : Android coupe un titre plus long sur l'écran verrouillé, et la durée disparaît.
+        val titre = if (reste == 0) "Charge finie" else "Fin dans ${formaterDuree(reste)}"
         gestionnaire.notify(
             NOTIFICATION,
             notification(contexte, CANAL)

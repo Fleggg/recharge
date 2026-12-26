@@ -59,12 +59,12 @@ class ChronoTest {
     @Test fun `la notification annonce le temps restant reel`() {
         val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(16, 42))
         Alerte.avertir(contexte, r, r.alerte)
-        assertEquals("Recharge terminée dans 10 minutes", titre())
+        assertEquals("Fin dans 10\u00A0min", titre())
         assertEquals("80\u00A0% à 19:52. Pensez à libérer la borne.", notifications.allNotifications.single().extras.getString(Notification.EXTRA_TEXT))
         Alerte.avertir(contexte, r, r.fin - 4 * MINUTE)
-        assertEquals("Recharge terminée dans 4 minutes", titre())
+        assertEquals("Fin dans 4\u00A0min", titre())
         Alerte.avertir(contexte, r, r.fin + MINUTE)
-        assertEquals("La recharge est terminée", titre())
+        assertEquals("Charge finie", titre())
     }
 
     @Test fun `une seule notification par recharge, aucune une fois arretee`() {
