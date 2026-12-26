@@ -21,8 +21,8 @@ android {
         applicationId = "be.recharge.e2008"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "3.4"
+        versionCode = 10
+        versionName = "3.5"
     }
 
     signingConfigs {

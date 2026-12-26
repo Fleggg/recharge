@@ -115,12 +115,20 @@ fun Jauge(
                 val versCible = abs(x0 - abscisse(cibleActuelle))
                 val prendDepart = if (versDepart == versCible) x0 < abscisse(departActuel) else versDepart < versCible
                 tenue = if (prendDepart) GAUCHE else DROITE
+                // Retenu ici : deux mouvements peuvent arriver avant que l'écran se redessine.
+                var dernier = if (prendDepart) departActuel else cibleActuelle
                 val deplacer: (Float) -> Unit = { x ->
-                    val p = (x / size.width * 100).roundToInt().coerceIn(if (prendDepart) 0..99 else 1..100)
-                    if (p != if (prendDepart) departActuel else cibleActuelle) {
+                    val vise = x / size.width * 100
+                    val p = if (prendDepart) vise.roundToInt().coerceIn(0..99) else accrocher(vise).coerceIn(1..100)
+                    if (p != dernier) {
+                        dernier = p
                         // Un cran léger à chaque pourcent, plus net tous les 10 : on règle sans fixer le chiffre.
                         retour.performHapticFeedback(
-                            if (p % 10 == 0) HapticFeedbackType.SegmentTick else HapticFeedbackType.SegmentFrequentTick,
+                            when {
+                                !prendDepart && p == CRAN -> HapticFeedbackType.LongPress
+                                p % 10 == 0 -> HapticFeedbackType.SegmentTick
+                                else -> HapticFeedbackType.SegmentFrequentTick
+                            },
                         )
                         if (prendDepart) changerDepart(p) else changerCible(p)
                     }
@@ -237,6 +245,22 @@ private fun DrawScope.barre(x: Float, haut: Float, bas: Float, largeur: Float) {
         Size(largeur, bas - haut + depassement * 2),
         CornerRadius(largeur / 2),
     )
+}
+
+/** La cible la plus courante : la poignée s'y accroche. */
+private const val CRAN = 80
+private const val DEMI_CRAN = 1.5f
+private const val AUTOUR = 5f
+
+/**
+ * Le pourcentage visé par le doigt, avec un cran à 80 % : il occupe presque quatre fois la place d'un
+ * autre. Ses voisins se resserrent un peu, donc 79 et 81 % restent accessibles et rien ne saute.
+ */
+internal fun accrocher(vise: Float): Int {
+    val ecart = vise - CRAN
+    if (abs(ecart) >= AUTOUR) return vise.roundToInt()
+    val reste = (abs(ecart) - DEMI_CRAN).coerceAtLeast(0f) * AUTOUR / (AUTOUR - DEMI_CRAN)
+    return (CRAN + if (ecart < 0) -reste else reste).roundToInt()
 }
 
 /** « environ 43 % » : le niveau est calculé, pas lu dans la voiture. */

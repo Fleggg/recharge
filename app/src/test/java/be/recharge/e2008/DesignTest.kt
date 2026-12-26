@@ -33,6 +33,17 @@ class DesignTest {
         verifie(3f, Couleurs.rose, Couleurs.nuit2, "rose sur nuit2")
     }
 
+    @Test fun `cran a 80 pourcent, sans rendre les autres inaccessibles`() {
+        val positions = (0..10_000).map { it / 100f }
+        val lus = positions.map { accrocher(it) }
+        assertEquals((0..100).toList(), lus.distinct()) // tous accessibles, dans l'ordre, sans saut
+        val place = positions.zip(lus).groupBy({ it.second }, { it.first }).mapValues { it.value.size / 100f }
+        assertEquals(3.7f, place.getValue(80), 0.05f)
+        for (p in listOf(76, 77, 78, 79, 81, 82, 83, 84)) assertTrue("$p : ${place[p]}", place.getValue(p) > 0.65f)
+        // Ailleurs, la poignée suit le doigt comme avant
+        for (x in listOf(3.4f, 20f, 50.6f, 74.9f, 85.2f, 99.6f)) assertEquals(Math.round(x), accrocher(x))
+    }
+
     @Test fun `contour plat sur une borne lente, en pente sur une borne rapide`() {
         assertTrue(contour(TypeRecharge.RUE_11).all { it > 0.999f })
         val rapide = contour(TypeRecharge.RAPIDE_100)

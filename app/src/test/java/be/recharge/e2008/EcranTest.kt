@@ -92,6 +92,31 @@ class EcranTest {
         photo("2-reglage-rapide")
     }
 
+    @Test fun cranA80() {
+        ouvrir(reglages = Reglages(60))
+        val y = regle.onNodeWithContentDescription("Charger jusqu'à").fetchSemanticsNode().boundsInRoot.center.y
+        var cible = 60
+        fun glisserVers(pourcent: Float) {
+            regle.onRoot().performTouchInput {
+                val marge = Espaces.grand.toPx()
+                fun x(p: Float) = marge + (width - 2 * marge) * p / 100
+                // Saisie exactement sur la poignée, puis un premier mouvement qui dépasse le seuil de glissement
+                down(androidx.compose.ui.geometry.Offset(x(cible.toFloat()), y))
+                moveBy(androidx.compose.ui.geometry.Offset(-60f, 0f))
+                moveTo(androidx.compose.ui.geometry.Offset(x(pourcent), y)); up()
+            }
+            attendre()
+            cible = retenus!!.cible
+        }
+        // Le doigt s'arrête un peu à côté : c'est 80 quand même
+        glisserVers(78.6f); assertEquals(80, cible)
+        glisserVers(81.4f); assertEquals(80, cible)
+        // Un peu plus loin, les voisins restent accessibles
+        glisserVers(77.8f); assertEquals(79, cible)
+        glisserVers(82.2f); assertEquals(81, cible)
+        glisserVers(90f); assertEquals(90, cible)
+    }
+
     @Test fun poigneesAccessibles() {
         ouvrir()
         regle.onNodeWithContentDescription("Batterie actuelle").performSemanticsAction(SemanticsActions.SetProgress) { it(37f) }

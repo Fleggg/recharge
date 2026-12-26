@@ -1,12 +1,12 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 3.4](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.4.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.5](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.5.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
 ![Le réglage sur une borne de rue, puis sur une borne rapide, et le chrono en cours](docs/ecrans.png)
 
-1. Régler le niveau actuel et le niveau voulu en glissant les deux poignées de la batterie.
+1. Régler le niveau actuel et le niveau voulu en glissant les deux poignées de la batterie. Celle de droite s'accroche légèrement à 80 %.
 2. Choisir la borne.
 3. Toucher « J'ai lancé la recharge ! ».
 
@@ -26,6 +26,7 @@ L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le tél
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.5](apk/Recharge-e2008-3.5.apk) | 26 décembre 2026 | Un cran à 80 % sur la poignée de droite |
 | [3.4](apk/Recharge-e2008-3.4.apk) | 26 décembre 2026 | Nouvelle version cherchée à chaque ouverture, au lieu d'une fois par heure |
 | [3.3](apk/Recharge-e2008-3.3.apk) | 26 décembre 2026 | Suivi de la recharge plus lisible : une batterie qui se remplit, un repère à la cible |
 | [3.2](apk/Recharge-e2008-3.2.apk) | 26 décembre 2026 | Durées, pertes et prix recalés sur des mesures, signalement des nouvelles versions |
