@@ -59,7 +59,7 @@ Vérifiées le 26 décembre 2026. « Mesuré » veut dire chronométré ou compt
 
 | Donnée | Valeur | Source | Solidité |
 |---|---|---|---|
-| Borne de rue et prise, de 20 à 80 % | 11 h 10, 4 h 40, 3 h 10 | Tarif Peugeot Belgique du 1er août 2026 | Bonne, chiffres officiels |
+| Prise, borne de 7,4 kW, borne de 11 kW, de 20 à 80 % | 11 h 10, 4 h 40, 3 h 10 | Tarif Peugeot Belgique du 1er août 2026 | Bonne, chiffres officiels |
 | Borne rapide, de 10 à 80 % | 29 min | ADAC, mesuré sur la e-2008 156 ch | Très bonne |
 | Borne rapide, de 80 à 100 % | 44 min | Bevolt, mesuré : 43 min (e-308), 46 min (e-208) | Moyenne : 62 min sur la Jeep Avenger |
 | Borne 50 kW, de 10 à 80 % | 50 min | Estimations publiées de 46 à 56 min | Moyenne, aucune mesure trouvée |
@@ -119,15 +119,17 @@ Un écran n'utilise que ce que définissent `Design.kt` et `Composants.kt`. `Des
 
 Ouvrir le dossier dans Android Studio, ou, avec un JDK 21 et le SDK Android 36 :
 
-    ./gradlew :app:testDebugUnitTest :app:assembleRelease
+    ./gradlew :app:testDebugUnitTest :app:assembleRelease -Proborazzi.test.record=true
+
+La dernière option dessine les écrans dans `app/build/captures/`.
 
 ## Publier une nouvelle version
 
 1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
-2. Compiler avec la clé de signature.
-3. Copier l'APK dans `apk/`, sous le nom `Recharge-e2008-<version>.apk`.
-4. Dans `apk/derniere-version.txt`, écrire `<versionCode> <versionName>`. C'est ce fichier que lisent les téléphones : un test échoue s'il ne correspond pas à la version compilée.
-5. Dans ce fichier, mettre à jour le lien du haut et ajouter une ligne au tableau des versions.
+2. Dans `apk/derniere-version.txt`, écrire `<versionCode> <versionName>`. C'est ce fichier que lisent les téléphones : un test échoue s'il ne correspond pas à la version compilée.
+3. Lancer les tests et compiler avec la clé de signature.
+4. Copier l'APK dans `apk/`, sous le nom `Recharge-e2008-<version>.apk`.
+5. Dans ce README, mettre à jour le lien du haut et ajouter une ligne au tableau des versions.
 6. Pousser le tout en une seule fois, pour que l'APK soit en ligne quand il est signalé.
 
 ## Clé de signature
