@@ -18,23 +18,24 @@ import androidx.compose.ui.unit.sp
  */
 
 /**
- * Une seule teinte, le bleu nuit, en paliers. Une seule couleur vive, le rose, avec un seul sens :
- * l'énergie qu'on ajoute. Il ne sert ni aux boutons, ni aux liens, ni à décorer.
+ * Une seule teinte, le bleu nuit, en paliers. Une seule couleur vive, le rose, réservée à l'énergie :
+ * celle qu'on va ajouter pendant le réglage, celle de la batterie pendant la recharge. Il ne sert ni
+ * aux boutons, ni aux liens, ni à décorer.
  */
 object Couleurs {
     /** Fond de tout l'écran, de jour comme de nuit. */
     val nuit = Color(0xFF0B1733)
-    /** Ce qui se pose sur le fond : ligne choisie, partie vide de la batterie. */
+    /** Ce qui se pose sur le fond : ligne choisie, partie de la batterie hors de la recharge. */
     val nuit1 = Color(0xFF152550)
-    /** Ce qui se pose au-dessus, ou qu'on peut toucher : bouton discret, énergie encore à venir. */
+    /** Ce qui se pose au-dessus, ou qu'on peut toucher : bouton discret, batterie qui se remplit. */
     val nuit2 = Color(0xFF263B70)
-    /** L'énergie déjà dans la batterie. */
+    /** Pendant le réglage, l'énergie déjà dans la batterie. */
     val bleu = Color(0xFF5A74B2)
     /** Texte secondaire et icônes au repos. */
     val brume = Color(0xFFA6B5D8)
     /** Texte principal et action principale. */
     val lune = Color(0xFFF2F5FC)
-    /** L'énergie qu'on ajoute. */
+    /** L'énergie, et rien d'autre. */
     val rose = Color(0xFFF27C8F)
 }
 

@@ -115,6 +115,22 @@ class EcranTest {
         regle.onNodeWithText("J'ai lancé la recharge !").assertIsDisplayed()
     }
 
+    /** Le suivi dans ses cas délicats : niveau collé au bord, niveau proche de la cible, cible à 100 %. */
+    @Test fun suiviEtats() {
+        for ((nom, cas) in listOf(
+            "13-suivi-debut" to Triple(3, 80, 0.0), "14-suivi-fin" to Triple(20, 80, 0.95), "15-suivi-cent" to Triple(20, 100, 0.5),
+        )) {
+            val (d, c, avance) = cas
+            val r = Recharge.lancer(d, c, TypeRecharge.RAPIDE_100, depart0)
+            recharge = r
+            maintenant = depart0 + ((r.fin - r.debut) * avance).toLong()
+            if (nom.startsWith("13")) ouvrir()
+            attendre()
+            regle.onNodeWithContentDescription("Batterie à ${r.niveau(maintenant)} % environ, sur $c %").assertIsDisplayed()
+            photo(nom)
+        }
+    }
+
     @Test fun notificationsBloquees() {
         recharge = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
         ouvrir(alerteAutorisee = false)

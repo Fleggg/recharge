@@ -1,6 +1,6 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 3.2](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.2.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.3](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.3.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
@@ -26,6 +26,7 @@ L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le tél
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.3](apk/Recharge-e2008-3.3.apk) | 26 décembre 2026 | Suivi de la recharge plus lisible : une batterie qui se remplit, un repère à la cible |
 | [3.2](apk/Recharge-e2008-3.2.apk) | 26 décembre 2026 | Durées, pertes et prix recalés sur des mesures, signalement des nouvelles versions |
 | [3.1](apk/Recharge-e2008-3.1.apk) | 26 décembre 2026 | Le lien partagé fait sonner l'autre téléphone |
 | [3.0](apk/Recharge-e2008-3.0.apk) | 26 décembre 2026 | Nouveau design system, batterie redessinée, retour tactile sur les poignées |
@@ -105,7 +106,7 @@ La page et l'association avec l'application sont dans le dépôt [Fleggg.github.
 ![Couleurs, textes, icônes et composants](docs/design-system.png)
 
 - **Une réponse par écran.** La durée d'abord, l'heure de fin ensuite, le reste en retrait. Les unités s'effacent devant les chiffres.
-- **Une teinte, une couleur vive.** Le bleu nuit en paliers, et le rose pour une seule chose : l'énergie qu'on ajoute. Il ne sert ni aux boutons ni aux liens.
+- **Une teinte, une couleur vive.** Le bleu nuit en paliers, et le rose pour une seule chose : l'énergie. Pendant le réglage, celle qu'on va ajouter. Pendant la recharge, celle de la batterie. Il ne sert ni aux boutons ni aux liens.
 - **Cinq styles de texte.** Barlow étroit pour les chiffres, Barlow pour les mots.
 - **Des multiples de 8.** Marges de 24, zones à toucher de 48 au moins.
 - **Du mouvement pour montrer un changement**, jamais pour décorer.

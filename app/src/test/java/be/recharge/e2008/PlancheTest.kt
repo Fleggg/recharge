@@ -49,7 +49,7 @@ class PlancheTest {
                 Couleur("nuit", "Fond", Couleurs.nuit); Couleur("nuit1", "Posé dessus", Couleurs.nuit1)
                 Couleur("nuit2", "À toucher", Couleurs.nuit2); Couleur("bleu", "Déjà chargé", Couleurs.bleu)
                 Couleur("brume", "Secondaire", Couleurs.brume); Couleur("lune", "Principal", Couleurs.lune)
-                Couleur("rose", "Énergie ajoutée", Couleurs.rose)
+                Couleur("rose", "Énergie", Couleurs.rose)
             }
             Row(Modifier.fillMaxSize().weight(0.83f), Arrangement.spacedBy(56.dp)) {
                 Column(Modifier.weight(1f), Arrangement.spacedBy(24.dp)) {
@@ -65,8 +65,8 @@ class PlancheTest {
                     Icon(painterResource(R.drawable.ic_app), null, Modifier.background(Couleurs.nuit1, Formes.surface).size(108.dp), tint = Color.Unspecified)
                 }
                 Column(Modifier.width(364.dp), Arrangement.spacedBy(20.dp)) {
-                    Jauge(20, 80, TypeRecharge.RUE_11, null, 80.dp, {}, {})
-                    Jauge(20, 100, TypeRecharge.RAPIDE_100, 60, 80.dp, {}, {})
+                    Jauge(20, 80, TypeRecharge.RAPIDE_100, null, 80.dp, {}, {})
+                    Jauge(20, 80, TypeRecharge.RUE_11, 43, 80.dp, {}, {})
                     Column {
                         LigneBorne(TypeRecharge.RUE_11, "3 h 10", true, 52.dp) {}
                         LigneBorne(TypeRecharge.RAPIDE_50, "43 min", false, 52.dp) {}
