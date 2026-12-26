@@ -58,7 +58,7 @@ class PlancheTest {
                         Text("affiche, 104, puis titre, 40", style = Textes.note, color = Couleurs.brume)
                     }
                     Style("repere, 20", "80 %", Textes.repere); Style("corps, 18", "J'ai lancé la recharge !", Textes.corps)
-                    Style("note, 15", "33 kWh, environ 21 €", Textes.note)
+                    Style("note, 15", "35 kWh, environ 21 €", Textes.note)
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         TypeRecharge.entries.forEach { Icon(painterResource(it.icone), null, Modifier.size(36.dp), tint = Couleurs.lune) }
                     }

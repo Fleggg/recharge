@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -114,17 +115,23 @@ fun Bouton(texte: String, principal: Boolean, icone: Int? = null, onClick: () ->
     }
 }
 
-/** Une action en retrait, dans un coin. */
+/** Une action en retrait, dans un coin. Le [point] signale du nouveau. */
 @Composable
-fun Lien(texte: String, onClick: () -> Unit) {
-    Box(
+fun Lien(texte: String, onClick: () -> Unit, point: Boolean = false) {
+    Row(
         Modifier
             .clip(Formes.surface)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = Espaces.toucher)
             .padding(horizontal = Espaces.moyen),
-        contentAlignment = Alignment.Center,
-    ) { Text(texte, style = Textes.corps, color = Couleurs.brume) }
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (point) {
+            Box(Modifier.size(Espaces.petit).clip(CircleShape).background(Couleurs.lune))
+            Spacer(Modifier.width(Espaces.petit))
+        }
+        Text(texte, style = if (point) Textes.note else Textes.corps, color = Couleurs.brume)
+    }
 }
 
 /** Une information qui mène à un réglage : l'icône dit quoi, le chevron dit qu'on peut toucher. */

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -82,6 +83,8 @@ fun EcranRecharge(
     onArreter: () -> Unit,
     onPartager: (Recharge) -> Unit,
     onAutoriserAlerte: () -> Unit,
+    nouveaute: Version? = null,
+    onTelecharger: (Version) -> Unit = {},
     departInitial: Int = 20,
     horloge: () -> Long = System::currentTimeMillis,
 ) {
@@ -117,7 +120,15 @@ fun EcranRecharge(
         Column {
             Box(Modifier.fillMaxWidth().height(tete), contentAlignment = Alignment.TopEnd) {
                 // Le texte s'aligne sur la marge de l'écran, sa zone à toucher déborde.
-                if (enCharge) Box(Modifier.offset(x = Espaces.moyen)) { Lien("Arrêter", onArreter) }
+                Box(Modifier.offset(x = Espaces.moyen).wrapContentHeight(Alignment.Top, unbounded = true)) {
+                    if (enCharge) {
+                        Lien("Arrêter", onArreter)
+                    } else if (reglage && nouveaute != null) {
+                        // Déborde vers le bas plutôt que de décaler l'écran. Sur un petit écran, il longe la durée.
+                        val texte = if (gabarit === PETIT) "Version ${nouveaute.nom}" else "Version ${nouveaute.nom} disponible"
+                        Lien(texte, { onTelecharger(nouveaute) }, point = true)
+                    }
+                }
             }
             AnimatedVisibility(!reglage) { Text(vue.etat, style = Textes.corps, color = Couleurs.brume) }
             Affiche(vue.valeur, vue.avantHeure, vue.heure, gabarit.affiche.sp)

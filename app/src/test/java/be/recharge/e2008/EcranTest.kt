@@ -36,12 +36,13 @@ class EcranTest {
     private var recharge by mutableStateOf<Recharge?>(null)
     private var retenus: Reglages? = null
     private val partages = mutableListOf<Recharge>()
+    private var telechargee: Version? = null
 
-    private fun ouvrir(depart: Int = 20, reglages: Reglages = Reglages(), alerteAutorisee: Boolean = true) = regle.setContent {
+    private fun ouvrir(depart: Int = 20, reglages: Reglages = Reglages(), alerteAutorisee: Boolean = true, nouveaute: Version? = null) = regle.setContent {
         RechargeTheme {
             EcranRecharge(
                 reglages, recharge, alerteAutorisee, { retenus = it }, { recharge = it }, { recharge = null }, { partages += it }, {},
-                depart, { maintenant },
+                nouveaute, { telechargee = it }, depart, { maintenant },
             )
         }
     }
@@ -53,7 +54,7 @@ class EcranTest {
         ouvrir()
         attendre()
         regle.onNodeWithText("Fin à 19:52").assertIsDisplayed()
-        regle.onNodeWithText("33\u00A0kWh, environ 21\u00A0€").assertIsDisplayed()
+        regle.onNodeWithText("35\u00A0kWh, environ 21\u00A0€").assertIsDisplayed()
         photo("1-reglage-rue")
 
         regle.onNodeWithText("J'ai lancé la recharge !").performClick()
@@ -77,7 +78,7 @@ class EcranTest {
         ouvrir()
         regle.onNodeWithText("100 kW ou plus").performClick()
         attendre()
-        regle.onNodeWithText("Fin à 17:09").assertIsDisplayed()
+        regle.onNodeWithText("Fin à 17:08").assertIsDisplayed()
         // Glisser la poignée de droite : posée au centre de la poignée, elle suit le doigt sans sauter
         val droite = regle.onNodeWithContentDescription("Charger jusqu'à")
         regle.onRoot().performTouchInput {
@@ -120,6 +121,23 @@ class EcranTest {
         regle.onNodeWithText("Les notifications sont désactivées.").assertIsDisplayed()
         photo("6-bloquees")
     }
+
+    @Test fun nouvelleVersion() {
+        val version = Version(8, "3.3")
+        ouvrir(nouveaute = version)
+        attendre()
+        photo("11-nouvelle-version")
+        regle.onNodeWithText("Version 3.3 disponible").assertIsDisplayed().assertHeightIsAtLeast(Espaces.toucher).performClick()
+        assertEquals(version, telechargee)
+        // Pendant une charge, l'écran reste au chrono
+        regle.onNodeWithText("J'ai lancé la recharge !").performClick()
+        attendre()
+        regle.onNodeWithText("Version 3.3 disponible").assertDoesNotExist()
+        regle.onNodeWithText("Arrêter").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-rBE-w360dp-h640dp-xhdpi")
+    fun nouvelleVersionPetitEcran() { ouvrir(0, Reglages(100, TypeRecharge.PRISE_14A), nouveaute = Version(8, "3.3")); photo("12-nouvelle-version-petit") }
 
     @Test @Config(qualifiers = "fr-rBE-w360dp-h740dp-xhdpi")
     fun ecranCourant() { ouvrir(35, Reglages(80, TypeRecharge.RAPIDE_50)); attendre(); photo("10-courant") }

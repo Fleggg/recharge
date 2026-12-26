@@ -237,8 +237,15 @@ private fun DrawScope.ecarter(a: TextLayoutResult, xa: Float, b: TextLayoutResul
     return ga to gb
 }
 
-/** Le contour pour ce type de borne, de 0 à 1. La courbe réelle est en escalier : on l'adoucit pour l'œil. */
+private const val SOCLE = 0.2
+
+/**
+ * Le contour pour ce type de borne, de 0 à 1. La courbe réelle est en escalier : on l'adoucit pour l'œil.
+ * Un socle garde à la batterie sa forme de batterie, même quand la puissance devient très faible.
+ * Sur une borne lente, seuls les 3 derniers pourcents ralentissent : trop étroit pour être dessiné.
+ */
 internal fun contour(type: TypeRecharge): FloatArray {
+    if (!type.continu) return FloatArray(101) { 1f }
     val max = (0..100).maxOf { type.puissanceA(it) }
     var profil = DoubleArray(101) { type.puissanceA(it) / max }
     repeat(3) {
@@ -249,7 +256,7 @@ internal fun contour(type: TypeRecharge): FloatArray {
         }
     }
     val sommet = profil.max()
-    return FloatArray(101) { (profil[it] / sommet).toFloat() }
+    return FloatArray(101) { (SOCLE + (1 - SOCLE) * profil[it] / sommet).toFloat() }
 }
 
 /** Passe en douceur d'un contour à l'autre quand on change de borne. */

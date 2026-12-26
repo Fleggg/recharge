@@ -1,6 +1,6 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 3.1](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.1.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.2](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.2.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
@@ -12,16 +12,21 @@ Application Android privée qui répond à une question : à quelle heure la Peu
 
 Pendant la charge, l'heure de fin et le temps restant s'affichent sur l'écran verrouillé. Le téléphone prévient 10 minutes avant la fin, même si l'application est fermée ou si le téléphone a redémarré. « Partager l'heure de fin » envoie un message avec un lien. L'ouvrir lance le même chrono, et donc la même alerte, sur l'autre téléphone.
 
-Prévue pour la version 156 ch (batterie de 54 kWh, 51 kWh utiles) avec le chargeur embarqué 11 kW. L'application ne se connecte pas à internet et n'envoie aucune donnée.
+Prévue pour la version 156 ch (batterie de 54 kWh, 51 kWh utiles) avec le chargeur embarqué 11 kW.
+
+L'application ne se connecte à internet que pour lire sur GitHub le numéro de la dernière version, à l'ouverture et au plus une fois par heure. Elle n'envoie rien sur la voiture ni sur les recharges.
 
 ## Installer
 
 L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le téléphone, puis l'APK téléchargé, et autoriser l'installation depuis cette source. Une nouvelle version s'installe par-dessus la précédente et garde les réglages.
 
+À partir de la 3.2, un point en haut de l'écran signale une version plus récente. Le toucher télécharge l'APK.
+
 ## Versions
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.2](apk/Recharge-e2008-3.2.apk) | 26 décembre 2026 | Durées, pertes et prix recalés sur des mesures, signalement des nouvelles versions |
 | [3.1](apk/Recharge-e2008-3.1.apk) | 26 décembre 2026 | Le lien partagé fait sonner l'autre téléphone |
 | [3.0](apk/Recharge-e2008-3.0.apk) | 26 décembre 2026 | Nouveau design system, batterie redessinée, retour tactile sur les poignées |
 | [2.1](apk/Recharge-e2008-2.1.apk) | 26 décembre 2026 | Temps restant sur l'écran verrouillé, partage de l'heure de fin, écran encore allégé |
@@ -37,22 +42,40 @@ Tout est dans [`ChargeModel.kt`](app/src/main/java/be/recharge/e2008/ChargeModel
 
 | Borne | Vers la batterie | Pertes | Prix |
 |---|---|---|---|
-| Prise renforcée | 2,74 kW | 13 % | 0,40 €/kWh |
-| 7,4 kW | 6,56 kW | 10 % | 0,62 €/kWh |
-| 11 ou 22 kW | 9,66 kW | 8 % | 0,62 €/kWh |
-| 50 kW | 43 kW au plus | 4 % | 0,71 €/kWh |
-| 100 kW ou plus | courbe, 91 kW au plus | 4 % | 0,78 €/kWh |
+| Prise renforcée | 2,74 kW | 14 % | 0,41 €/kWh |
+| 7,4 kW | 6,56 kW | 11,5 % | 0,62 €/kWh |
+| 11 ou 22 kW | 9,66 kW | 11,5 % | 0,62 €/kWh |
+| 50 kW | 43 kW au plus | 9 % | 0,71 €/kWh |
+| 100 kW ou plus | courbe, 94 kW au plus | 9 % | 0,78 €/kWh |
+
+Sur les trois premières, la puissance tombe à 2,7 kW à partir de 97 %.
 
 ## Origine des données
 
-- **Temps** : tarif Peugeot Belgique du 1er mai 2026, temps de 20 à 80 % (11 h 10 sur prise renforcée, 4 h 40 en 7,4 kW, 3 h 10 en 11 kW, 27 min en rapide). Les puissances vers la batterie en sont déduites.
-- **Forme de la courbe rapide** : EVKX, ramenée au temps officiel Peugeot (facteur 0,907).
-- **Borne 50 kW** : plafond de 43 kW choisi pour tomber entre les temps publiés par EV Database et Fleet News (56 et 50 min de 10 à 80 %).
-- **Pertes** : choisies d'après les mesures ADAC de 2022 et 2026 sur d'autres modèles. Aucune mesure trouvée pour la e-2008.
-- **Prix des bornes** : enquête Testachats publiée le 4 décembre 2026. Pour « 100 kW ou plus », milieu entre 0,71 € (jusqu'à 150 kW) et 0,84 € (au-delà).
-- **Prix sur prise** : estimation d'un tarif ménager wallon, taxes et réseau compris.
+Vérifiées le 26 décembre 2026. « Mesuré » veut dire chronométré ou compté par un essai indépendant.
 
-Limite connue : par temps froid, une recharge rapide dure plus longtemps qu'annoncé, et l'alerte arrive donc trop tôt. Une borne de 22 kW ou moins n'est presque pas concernée.
+| Donnée | Valeur | Source | Solidité |
+|---|---|---|---|
+| Borne de rue et prise, de 20 à 80 % | 11 h 10, 4 h 40, 3 h 10 | Tarif Peugeot Belgique du 1er août 2026 | Bonne, chiffres officiels |
+| Borne rapide, de 10 à 80 % | 29 min | ADAC, mesuré sur la e-2008 156 ch | Très bonne |
+| Borne rapide, de 80 à 100 % | 44 min | Bevolt, mesuré : 43 min (e-308), 46 min (e-208) | Moyenne : 62 min sur la Jeep Avenger |
+| Borne 50 kW, de 10 à 80 % | 50 min | Estimations publiées de 46 à 56 min | Moyenne, aucune mesure trouvée |
+| Borne de rue, de 97 à 100 % | environ 35 min | Deux propriétaires, Jeep Avenger et e-208 | Faible |
+| Énergie d'une charge complète dans la rue | 57,6 kWh | ADAC, mesuré sur la e-2008 156 ch | Très bonne |
+| Pertes sur borne rapide | 9 % | Énergie mesurée par l'ADAC (e-2008) et Bevolt (e-208, e-308) | Bonne |
+| Pertes sur prise renforcée | 14 % | 3,2 kW pendant 11 h 10, chiffres Peugeot | Bonne |
+| Prix des bornes | 0,62, 0,71 et 0,78 €/kWh | Testachats, prix réellement payés sur 72 bornes, décembre 2026 | Moyenne nationale |
+| Prix sur prise | 0,41 €/kWh | Testachats, moyenne wallonne de septembre 2026 | Dépend du contrat |
+
+- Pour « 100 kW ou plus », le prix est le milieu entre 0,71 € (jusqu'à 150 kW) et 0,84 € (au-delà).
+- Jusqu'à 78 %, la courbe rapide vient d'EVKX. Un facteur de 0,94 la cale sur les relevés de l'ADAC : 39 % après 10 minutes, 64 % après 20 minutes, 80 % après 29 minutes, en partant de 10 %. Elle donne 26 minutes de 20 à 80 %, contre 27 annoncées par Peugeot.
+- `ChargeModelTest.kt` compare le modèle à ces mesures à chaque compilation.
+
+### Ce que l'application ne sait pas
+
+- **Le froid.** Par 0 °C, la e-308 a mis 33 minutes au lieu de 28 de 10 à 80 % (Bevolt). En hiver, sur une borne rapide, l'alerte peut donc arriver 5 à 10 minutes trop tôt.
+- **La borne.** Une borne partagée par deux voitures, ou bridée, donne moins que sa puissance affichée.
+- **L'usure de la batterie.** Le calcul suppose 51 kWh utiles, comme neuve.
 
 ## Organisation du code
 
@@ -64,6 +87,7 @@ Limite connue : par temps froid, une recharge rapide dure plus longtemps qu'anno
 | `Jauge.kt` | La batterie : curseur à deux poignées, puis avancement |
 | `Composants.kt`, `Design.kt` | Le design system |
 | `LienPartage.kt` | Le lien qui lance le même chrono sur l'autre téléphone |
+| `MiseAJour.kt` | Le signalement d'une version plus récente |
 | `Format.kt` | Durées, heures, montants, message à partager |
 
 ## Lien partagé
@@ -99,7 +123,9 @@ Ouvrir le dossier dans Android Studio, ou, avec un JDK 21 et le SDK Android 36 :
 1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
 2. Compiler avec la clé de signature.
 3. Copier l'APK dans `apk/`, sous le nom `Recharge-e2008-<version>.apk`.
-4. Dans ce fichier, mettre à jour le lien du haut et ajouter une ligne au tableau des versions.
+4. Dans `apk/derniere-version.txt`, écrire `<versionCode> <versionName>`. C'est ce fichier que lisent les téléphones : un test échoue s'il ne correspond pas à la version compilée.
+5. Dans ce fichier, mettre à jour le lien du haut et ajouter une ligne au tableau des versions.
+6. Pousser le tout en une seule fois, pour que l'APK soit en ligne quand il est signalé.
 
 ## Clé de signature
 

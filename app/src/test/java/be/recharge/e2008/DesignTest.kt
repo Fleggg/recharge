@@ -37,7 +37,7 @@ class DesignTest {
         assertTrue(contour(TypeRecharge.RUE_11).all { it > 0.999f })
         val rapide = contour(TypeRecharge.RAPIDE_100)
         assertEquals(1f, rapide.max(), 0f)
-        assertTrue(rapide[90] < 0.4f && rapide[100] < rapide[90] && rapide[100] > 0.15f)
+        assertTrue(rapide[90] < 0.5f && rapide[100] < rapide[90] && rapide[100] > 0.2f)
         // Adouci : jamais de marche visible d'un pourcent à l'autre
         for (i in 1..100) assertTrue(kotlin.math.abs(rapide[i] - rapide[i - 1]) < 0.05f)
     }

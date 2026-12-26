@@ -21,8 +21,8 @@ android {
         applicationId = "be.recharge.e2008"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "3.1"
+        versionCode = 7
+        versionName = "3.2"
     }
 
     signingConfigs {
@@ -54,7 +54,10 @@ android {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true // le numéro de version, comparé à celui publié sur GitHub
+    }
     androidResources { localeFilters += "fr" }
     dependenciesInfo {
         includeInApk = false

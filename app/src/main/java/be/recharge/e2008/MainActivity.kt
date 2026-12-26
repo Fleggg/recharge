@@ -1,6 +1,7 @@
 package be.recharge.e2008
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -15,11 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.core.net.toUri
 
 class MainActivity : ComponentActivity() {
     private lateinit var memoire: Memoire
     private var recharge by mutableStateOf<Recharge?>(null)
     private var alerteAutorisee by mutableStateOf(true)
+    private var nouveaute by mutableStateOf<Version?>(null)
 
     private val demandeNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { verifierAutorisation() }
@@ -43,6 +46,7 @@ class MainActivity : ComponentActivity() {
                     reglages = reglages,
                     recharge = recharge,
                     alerteAutorisee = alerteAutorisee,
+                    nouveaute = nouveaute,
                     onRetenir = {
                         prefs.edit {
                             putInt("cible", it.cible)
@@ -53,6 +57,7 @@ class MainActivity : ComponentActivity() {
                     onArreter = ::arreter,
                     onPartager = ::partager,
                     onAutoriserAlerte = ::ouvrirReglagesNotifications,
+                    onTelecharger = { ouvrir(Intent(Intent.ACTION_VIEW, it.adresse.toUri())) },
                 )
             }
         }
@@ -71,6 +76,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         recharge = memoire.recharge
         verifierAutorisation()
+        MiseAJour.verifier(this) { runOnUiThread { nouveaute = it } }
     }
 
     /** Si les notifications viennent d'être autorisées, le temps restant doit apparaître tout de suite. */
@@ -111,8 +117,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun ouvrirReglagesNotifications() {
-        startActivity(
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
-        )
+        ouvrir(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+    }
+
+    /** Un téléphone peut n'avoir aucune application pour répondre : mieux vaut ne rien faire que planter. */
+    private fun ouvrir(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+        }
     }
 }
