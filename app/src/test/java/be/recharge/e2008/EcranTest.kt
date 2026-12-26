@@ -1,0 +1,118 @@
+package be.recharge.e2008
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "fr-rBE-w412dp-h892dp-xhdpi")
+class EcranTest {
+    @get:Rule val regle = createComposeRule()
+    private val depart0 = LocalDateTime.of(2026, 12, 26, 16, 42).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private var maintenant = depart0
+    private var recharge by mutableStateOf<Recharge?>(null)
+    private var retenus: Reglages? = null
+
+    private fun ouvrir(depart: Int = 20, reglages: Reglages = Reglages(), alerteAutorisee: Boolean = true) = regle.setContent {
+        RechargeTheme {
+            EcranRecharge(
+                reglages, recharge, alerteAutorisee, { retenus = it }, { recharge = it }, { recharge = null }, {},
+                depart, { maintenant },
+            )
+        }
+    }
+
+    private fun photo(nom: String) = regle.onRoot().captureRoboImage("build/captures/$nom.png")
+    private fun attendre(ms: Long = 3000) { regle.mainClock.advanceTimeBy(ms); regle.waitForIdle() }
+
+    @Test fun parcoursComplet() {
+        ouvrir()
+        attendre()
+        regle.onNodeWithText("Fin à\u00A019:52").assertIsDisplayed()
+        regle.onNodeWithText("33\u00A0kWh, environ 21\u00A0€").assertIsDisplayed()
+        photo("1-reglage-rue")
+
+        regle.onNodeWithText("J'ai lancé la recharge !").performClick()
+        maintenant = depart0 + 74 * MINUTE
+        attendre()
+        assertEquals(depart0 + 190 * MINUTE, recharge!!.fin)
+        regle.onNodeWithText("1\u00A0h\u00A056").assertIsDisplayed()
+        regle.onNodeWithText("Notification à 19:42").assertIsDisplayed()
+        photo("3-chrono")
+
+        maintenant = recharge!!.fin + 3 * MINUTE
+        attendre()
+        regle.onNodeWithText("Recharge terminée").assertIsDisplayed()
+        photo("4-terminee")
+        regle.onNodeWithText("Nouvelle recharge").performClick()
+        attendre()
+        assertNull(recharge)
+        regle.onNodeWithText("J'ai lancé la recharge !").assertIsDisplayed()
+    }
+
+    @Test fun borneRapideEtPoignees() {
+        ouvrir()
+        regle.onNodeWithText("100 kW ou plus").performClick()
+        attendre()
+        regle.onNodeWithText("Fin à\u00A017:09").assertIsDisplayed()
+        // Glisser la poignée de droite : posée au centre de la poignée, elle suit le doigt sans sauter
+        val droite = regle.onNodeWithContentDescription("Charger jusqu'à")
+        regle.onRoot().performTouchInput {
+            val y = droite.fetchSemanticsNode().boundsInRoot.center.y
+            val x = droite.fetchSemanticsNode().boundsInRoot.center.x
+            down(androidx.compose.ui.geometry.Offset(x + 12f, y)); moveBy(androidx.compose.ui.geometry.Offset(30f, 0f))
+            moveTo(androidx.compose.ui.geometry.Offset(width.toFloat(), y)); up()
+        }
+        attendre()
+        assertEquals(Reglages(100, TypeRecharge.RAPIDE_100), retenus)
+        photo("2-reglage-rapide")
+    }
+
+    @Test fun poigneesAccessibles() {
+        ouvrir()
+        regle.onNodeWithContentDescription("Batterie actuelle").performSemanticsAction(SemanticsActions.SetProgress) { it(37f) }
+        regle.onNodeWithText("Fin à\u00A018:57").assertIsDisplayed() // 43 % à 3,17 min
+        // Un départ au-dessus de la cible la repousse
+        regle.onNodeWithContentDescription("Batterie actuelle").performSemanticsAction(SemanticsActions.SetProgress) { it(85f) }
+        attendre()
+        assertEquals(86, retenus!!.cible)
+        photo("5-poignees-proches")
+    }
+
+    @Test fun notificationsBloquees() {
+        recharge = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
+        ouvrir(alerteAutorisee = false)
+        regle.onNodeWithText("Autoriser les notifications").assertIsDisplayed()
+        photo("6-bloquees")
+    }
+
+    @Test @Config(qualifiers = "fr-rBE-w360dp-h640dp-xhdpi")
+    fun petitEcran() { ouvrir(0, Reglages(100, TypeRecharge.PRISE_14A)); photo("7-petit") }
+
+    @Test @Config(qualifiers = "fr-rBE-w360dp-h740dp-xhdpi", fontScale = 1.3f)
+    fun grandsCaracteres() { ouvrir(); photo("8-grands-caracteres") }
+
+    @Test @Config(qualifiers = "fr-rBE-w892dp-h412dp-land-xhdpi")
+    fun paysage() { ouvrir(reglages = Reglages(80, TypeRecharge.RAPIDE_50)); photo("9-paysage") }
+}
