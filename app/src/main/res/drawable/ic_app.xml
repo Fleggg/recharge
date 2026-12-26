@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône de l'application : la jauge et sa poignée. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#5A74B2" android:pathData="M36,40 L44,40 Q46,40 46,42 L46,66 Q46,68 44,68 L36,68 Q28,68 28,60 L28,48 Q28,40 36,40 Z" />
+    <path android:fillColor="#F2F5FC" android:pathData="M51,33 Q53.5,33 53.5,35.5 L53.5,72.5 Q53.5,75 51,75 Q48.5,75 48.5,72.5 L48.5,35.5 Q48.5,33 51,33 Z" />
+    <path android:fillColor="#F27C8F" android:pathData="M58,40 L72,40 Q80,40 80,48 L80,60 Q80,68 72,68 L58,68 Q56,68 56,66 L56,42 Q56,40 58,40 Z" />
+</vector>

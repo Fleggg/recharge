@@ -46,8 +46,8 @@ fun messagePartage(maintenant: Long, recharge: Recharge): String {
     return "e-2008 prête ${jour}à ${formaterHeure(recharge.fin)}, chargée à ${recharge.cible}$INSECABLE%."
 }
 
-/** « à 19:52 », « demain à 06:25 » */
-fun formaterMoment(maintenant: Long, instant: Long): String {
+/** « à » ou « demain à », selon le jour de [instant]. */
+fun avantHeure(maintenant: Long, instant: Long): String {
     val jours = ChronoUnit.DAYS.between(maintenant.local().toLocalDate(), instant.local().toLocalDate())
-    return (if (jours == 1L) "demain " else "") + "à$INSECABLE${formaterHeure(instant)}"
+    return if (jours == 1L) "demain à" else "à"
 }

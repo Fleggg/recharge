@@ -1,8 +1,10 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 2.1](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-2.1.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.0](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.0.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
+
+![Le réglage sur une borne de rue, puis sur une borne rapide, et le chrono en cours](docs/ecrans.png)
 
 1. Régler le niveau actuel et le niveau voulu en glissant les deux poignées de la batterie.
 2. Choisir la borne.
@@ -20,6 +22,7 @@ L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le tél
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.0](apk/Recharge-e2008-3.0.apk) | 26 décembre 2026 | Nouveau design system, batterie redessinée, retour tactile sur les poignées |
 | [2.1](apk/Recharge-e2008-2.1.apk) | 26 décembre 2026 | Temps restant sur l'écran verrouillé, partage de l'heure de fin, écran encore allégé |
 | [2.0](apk/Recharge-e2008-2.0.apk) | 26 décembre 2026 | Refonte en bleu nuit, chrono, notification 10 minutes avant la fin |
 | [1.1](apk/Recharge-e2008-1.1.apk) | 26 décembre 2026 | Heure de débranchement, frais d'occupation, météo (retirés depuis) |
@@ -57,8 +60,21 @@ Limites connues : une heure de fin partagée est un simple message, elle ne déc
 | `ChargeModel.kt` | Bornes, courbe de charge, durée, énergie, coût |
 | `Chrono.kt` | Recharge en cours, temps restant, alerte, reprise après redémarrage |
 | `EcranRecharge.kt` | L'unique écran |
-| `Batterie.kt` | La batterie : curseur à deux poignées, puis avancement |
-| `Format.kt`, `Theme.kt` | Textes, couleurs, typographie |
+| `Jauge.kt` | La batterie : curseur à deux poignées, puis avancement |
+| `Composants.kt`, `Design.kt` | Le design system |
+| `Format.kt` | Durées, heures, montants, message à partager |
+
+## Design system
+
+![Couleurs, textes, icônes et composants](docs/design-system.png)
+
+- **Une réponse par écran.** La durée d'abord, l'heure de fin ensuite, le reste en retrait. Les unités s'effacent devant les chiffres.
+- **Une teinte, une couleur vive.** Le bleu nuit en paliers, et le rose pour une seule chose : l'énergie qu'on ajoute. Il ne sert ni aux boutons ni aux liens.
+- **Cinq styles de texte.** Barlow étroit pour les chiffres, Barlow pour les mots.
+- **Des multiples de 8.** Marges de 24, zones à toucher de 48 au moins.
+- **Du mouvement pour montrer un changement**, jamais pour décorer.
+
+Un écran n'utilise que ce que définissent `Design.kt` et `Composants.kt`. `DesignTest.kt` vérifie les contrastes, et `PlancheTest.kt` redessine la planche ci-dessus dans `app/build/captures/`.
 
 ## Compiler
 

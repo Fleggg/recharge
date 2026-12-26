@@ -127,7 +127,7 @@ object Alerte {
         gestionnaire.notify(
             NOTIFICATION_SUIVI,
             notification(contexte, CANAL_SUIVI)
-                .setContentTitle("Fin ${formaterMoment(maintenant, recharge.fin)}")
+                .setContentTitle("Fin ${avantHeure(maintenant, recharge.fin)} ${formaterHeure(recharge.fin)}")
                 .setContentText("Charge jusqu'à ${recharge.cible}\u00A0%")
                 .setWhen(recharge.fin)
                 .setShowWhen(true)

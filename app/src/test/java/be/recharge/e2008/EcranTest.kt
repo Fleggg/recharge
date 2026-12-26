@@ -4,8 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.click
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -51,7 +52,7 @@ class EcranTest {
     @Test fun parcoursComplet() {
         ouvrir()
         attendre()
-        regle.onNodeWithText("Fin à\u00A019:52").assertIsDisplayed()
+        regle.onNodeWithText("Fin à 19:52").assertIsDisplayed()
         regle.onNodeWithText("33\u00A0kWh, environ 21\u00A0€").assertIsDisplayed()
         photo("1-reglage-rue")
 
@@ -76,7 +77,7 @@ class EcranTest {
         ouvrir()
         regle.onNodeWithText("100 kW ou plus").performClick()
         attendre()
-        regle.onNodeWithText("Fin à\u00A017:09").assertIsDisplayed()
+        regle.onNodeWithText("Fin à 17:09").assertIsDisplayed()
         // Glisser la poignée de droite : posée au centre de la poignée, elle suit le doigt sans sauter
         val droite = regle.onNodeWithContentDescription("Charger jusqu'à")
         regle.onRoot().performTouchInput {
@@ -93,7 +94,7 @@ class EcranTest {
     @Test fun poigneesAccessibles() {
         ouvrir()
         regle.onNodeWithContentDescription("Batterie actuelle").performSemanticsAction(SemanticsActions.SetProgress) { it(37f) }
-        regle.onNodeWithText("Fin à\u00A018:57").assertIsDisplayed() // 43 % à 3,17 min
+        regle.onNodeWithText("Fin à 18:57").assertIsDisplayed() // 43 % à 3,17 min
         // Un départ au-dessus de la cible la repousse
         regle.onNodeWithContentDescription("Batterie actuelle").performSemanticsAction(SemanticsActions.SetProgress) { it(85f) }
         attendre()
@@ -108,11 +109,7 @@ class EcranTest {
         regle.onNodeWithText("Partager l'heure de fin").performClick()
         assertEquals(listOf(r), partages)
         assertEquals(r, recharge)
-        // La zone à toucher dépasse le texte d'une dizaine de dp
-        regle.onRoot().performTouchInput {
-            val b = regle.onNodeWithText("Arrêter").fetchSemanticsNode().boundsInRoot
-            click(androidx.compose.ui.geometry.Offset(b.center.x, b.bottom + 12f))
-        }
+        regle.onNodeWithText("Arrêter").assertHeightIsAtLeast(Espaces.toucher).assertWidthIsAtLeast(Espaces.toucher).performClick()
         assertNull(recharge)
         regle.onNodeWithText("J'ai lancé la recharge !").assertIsDisplayed()
     }
@@ -120,9 +117,12 @@ class EcranTest {
     @Test fun notificationsBloquees() {
         recharge = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
         ouvrir(alerteAutorisee = false)
-        regle.onNodeWithText("Autoriser les notifications").assertIsDisplayed()
+        regle.onNodeWithText("Les notifications sont désactivées.").assertIsDisplayed()
         photo("6-bloquees")
     }
+
+    @Test @Config(qualifiers = "fr-rBE-w360dp-h740dp-xhdpi")
+    fun ecranCourant() { ouvrir(35, Reglages(80, TypeRecharge.RAPIDE_50)); attendre(); photo("10-courant") }
 
     @Test @Config(qualifiers = "fr-rBE-w360dp-h640dp-xhdpi")
     fun petitEcran() { ouvrir(0, Reglages(100, TypeRecharge.PRISE_14A)); photo("7-petit") }

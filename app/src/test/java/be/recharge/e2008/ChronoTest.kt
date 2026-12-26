@@ -90,7 +90,7 @@ class ChronoTest {
         val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(16, 42))
         Alerte.afficherSuivi(contexte, r, r.debut)
         val n = notifications.allNotifications.single()
-        assertEquals("Fin à\u00A019:52", titre())
+        assertEquals("Fin à 19:52", titre())
         assertEquals("Charge jusqu'à 80\u00A0%", n.extras.getString(Notification.EXTRA_TEXT))
         assertEquals(r.fin, n.`when`)
         assertTrue(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
@@ -160,12 +160,12 @@ class ChronoTest {
     @Test fun `textes du chrono`() {
         val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(22, 0))
         val v = vueEnCours(r, instant(22, 29))
-        assertEquals("2\u00A0h\u00A041", v.duree)
-        assertEquals("Fin demain à\u00A001:10", v.fin)
-        assertEquals("Fin à\u00A001:10", vueEnCours(r, instant(22, 0) + 150 * MINUTE).fin)
+        assertEquals("2\u00A0h\u00A041", v.valeur)
+        assertEquals("Fin demain à 01:10", v.avantHeure + " " + v.heure)
+        assertEquals("Fin à", vueEnCours(r, instant(22, 0) + 150 * MINUTE).avantHeure)
         val finie = vueEnCours(r, r.fin)
-        assertEquals("Recharge terminée", finie.titre)
-        assertEquals("80\u00A0%", finie.duree)
-        assertEquals("Depuis 01:10", finie.fin)
+        assertEquals("Recharge terminée", finie.etat)
+        assertEquals("80\u00A0%", finie.valeur)
+        assertEquals("Depuis 01:10", finie.avantHeure + " " + finie.heure)
     }
 }
