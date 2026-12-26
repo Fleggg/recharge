@@ -1,6 +1,6 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 3.7](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.7.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.8](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.8.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
@@ -10,7 +10,9 @@ Application Android privée qui répond à une question : à quelle heure la Peu
 2. Choisir la borne.
 3. Toucher « J'ai lancé la recharge ! ».
 
-Pendant la charge, une seule notification suit la recharge sur l'écran verrouillé : l'heure de fin et le temps restant, une alerte qui sonne 10 minutes avant la fin, puis « Charge finie ». Elle fonctionne même si l'application est fermée ou si le téléphone a redémarré.
+Pendant la charge, une seule notification suit la recharge sur l'écran verrouillé : l'heure de fin et le temps restant, une alerte qui sonne et vibre 10 minutes avant la fin, puis « Charge finie ». Elle fonctionne même si l'application est fermée ou si le téléphone a redémarré. Sur une prise renforcée, où personne n'attend la place, elle change sans sonner.
+
+Pour changer d'avis pendant la charge, glisser le repère de la cible : l'heure de fin et l'alerte suivent. L'autre téléphone ne le sait pas, il faut lui renvoyer le lien.
 
 « Arrêter » se rattrape pendant 10 secondes avec « Reprendre ». Douze heures après la fin, l'application revient d'elle-même au réglage.
 
@@ -19,6 +21,22 @@ Pendant la charge, une seule notification suit la recharge sur l'écran verrouil
 Prévue pour la version 156 ch (batterie de 54 kWh, 51 kWh utiles) avec le chargeur embarqué 11 kW.
 
 L'application ne se connecte à internet que pour lire sur GitHub le numéro de la dernière version, à chaque ouverture. Elle n'envoie rien sur la voiture ni sur les recharges.
+
+## Préférences
+
+L'engrenage en haut à droite s'affiche tant qu'aucune recharge n'est en cours. Tout prend effet aussitôt, et reste propre à chaque téléphone.
+
+| Réglage | Par défaut |
+|---|---|
+| Avance de l'alerte, sur prise et dans la rue | 10 min (de 5 à 30) |
+| Avance de l'alerte, sur borne rapide | 10 min (de 5 à 20) |
+| Sonner aussi à la fin | Non |
+| Sonner sur prise renforcée | Non |
+| Prix du kWh de chaque borne | Voir [plus bas](#modifier-les-prix-ou-les-puissances) |
+
+La page permet aussi de choisir le son et la vibration, de tester l'alerte, de lever les restrictions de batterie d'Android, de chercher une nouvelle version et de tout remettre par défaut.
+
+Sans « Sonner sur prise renforcée », rien ne sonne sur une prise, même à la fin.
 
 ## Installer
 
@@ -30,6 +48,7 @@ L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le tél
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.8](apk/Recharge-e2008-3.8.apk) | 26 décembre 2026 | Page Préférences, cible modifiable pendant la charge, alerte qui vibre, silence sur prise renforcée |
 | [3.7](apk/Recharge-e2008-3.7.apk) | 26 décembre 2026 | Une seule notification, du lancement à « Charge finie », retour automatique au réglage, « Reprendre » après un arrêt par erreur |
 | [3.6](apk/Recharge-e2008-3.6.apk) | 26 décembre 2026 | Titre de l'alerte raccourci : il n'est plus coupé sur l'écran verrouillé |
 | [3.5](apk/Recharge-e2008-3.5.apk) | 26 décembre 2026 | Un cran à 80 % sur la poignée de droite |
@@ -47,7 +66,7 @@ Android refuse de revenir à une version plus ancienne : il faut d'abord désins
 
 ## Modifier les prix ou les puissances
 
-Tout est dans [`ChargeModel.kt`](app/src/main/java/be/recharge/e2008/ChargeModel.kt), énumération `TypeRecharge`.
+Un prix se change dans les Préférences, pour un seul téléphone. Les valeurs d'origine sont dans [`ChargeModel.kt`](app/src/main/java/be/recharge/e2008/ChargeModel.kt), énumération `TypeRecharge`. Un prix laissé à sa valeur d'origine suit les versions suivantes.
 
 | Borne | Vers la batterie | Pertes | Prix |
 |---|---|---|---|
@@ -92,7 +111,8 @@ Vérifiées le 26 décembre 2026. « Mesuré » veut dire chronométré ou compt
 |---|---|
 | `ChargeModel.kt` | Bornes, courbe de charge, durée, énergie, coût |
 | `Chrono.kt` | Recharge en cours, temps restant, alerte, reprise après redémarrage |
-| `EcranRecharge.kt` | L'unique écran |
+| `EcranRecharge.kt` | L'écran principal : réglage, puis suivi |
+| `EcranPreferences.kt`, `Preferences.kt` | La page Préférences, et ce qu'elle retient |
 | `Jauge.kt` | La batterie : curseur à deux poignées, puis avancement |
 | `Composants.kt`, `Design.kt` | Le design system |
 | `LienPartage.kt` | Le lien qui lance le même chrono sur l'autre téléphone |
@@ -105,6 +125,7 @@ Exemple : `https://fleggg.github.io/recharge/#20-80-RUE_11-1798301403-190`, soit
 
 - Avec l'application installée, Android l'ouvre directement. Sinon, une page affiche l'heure de fin et un bouton vers l'application.
 - La recharge lancée en dernier l'emporte. Toucher deux fois le même lien, ou son propre lien, ne change rien.
+- Si la cible a changé depuis, le nouveau lien remplace l'ancien chrono. Un téléphone resté en 3.7 ou avant l'ignore.
 - Les deux chronos sont ensuite indépendants : arrêter l'un n'arrête pas l'autre.
 
 La page et l'association avec l'application sont dans le dépôt [Fleggg.github.io](https://github.com/Fleggg/Fleggg.github.io). Il contient l'empreinte publique de la clé de signature : si la clé change, il faut la mettre à jour.

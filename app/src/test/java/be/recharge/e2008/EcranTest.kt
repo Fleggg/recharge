@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,12 +38,15 @@ class EcranTest {
     private var retenus: Reglages? = null
     private val partages = mutableListOf<Recharge>()
     private var telechargee: Version? = null
+    private var preferences = Preferences()
+    private var visees = 0
+    private var engrenage = 0
 
     private fun ouvrir(depart: Int = 20, reglages: Reglages = Reglages(), alerteAutorisee: Boolean = true, nouveaute: Version? = null) = regle.setContent {
         RechargeTheme {
             EcranRecharge(
-                reglages, recharge, alerteAutorisee, { retenus = it }, { recharge = it }, { recharge = null }, { recharge = it }, { partages += it }, {},
-                nouveaute, { telechargee = it }, depart, { maintenant },
+                reglages, recharge, preferences, alerteAutorisee, { retenus = it }, { recharge = it }, { recharge = null }, { recharge = it },
+                { recharge = it; visees++ }, { partages += it }, {}, { engrenage++ }, nouveaute, { telechargee = it }, depart, { maintenant },
             )
         }
     }
@@ -162,7 +166,108 @@ class EcranTest {
         assertNull(recharge)
     }
 
-    /** Une recharge finie se quitte exprès : rien à rattraper. */
+    /** « Reprendre » apparaît sous le doigt : un double appui sur « Arrêter » doit seulement arrêter. */
+    @Test fun doubleAppuiSurArreter() {
+        recharge = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
+        ouvrir()
+        attendre(1000)
+        regle.mainClock.autoAdvance = false // sinon les animations avancent l'horloge entre les deux appuis
+        fun avancer(ms: Long) { regle.waitForIdle(); regle.mainClock.advanceTimeBy(ms); regle.waitForIdle() }
+        regle.onNodeWithText("Arrêter").performClick()
+        avancer(200)
+        regle.onNodeWithText("Reprendre").performClick()
+        avancer(200)
+        assertNull(recharge)
+        avancer(500)
+        regle.onNodeWithText("Reprendre").performClick()
+        avancer(200)
+        assertEquals(80, recharge!!.cible)
+    }
+
+    @Test fun changerLaCiblePendantLaCharge() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
+        recharge = r
+        maintenant = depart0 + 74 * MINUTE
+        ouvrir()
+        attendre()
+        val y = regle.onNodeWithContentDescription("Charger jusqu'à").fetchSemanticsNode().boundsInRoot.center.y
+        fun x(p: Float): Float { val l = regle.onRoot().fetchSemanticsNode().size.width; val m = 48f; return m + (l - 2 * m) * p / 100 }
+        fun point(p: Float) = androidx.compose.ui.geometry.Offset(x(p), y)
+
+        // Un appui, même sur la poignée, ou un glissement ailleurs : rien
+        regle.onRoot().performTouchInput { down(point(81f)); up() }
+        regle.onRoot().performTouchInput { down(point(30f)); moveTo(point(50f)); moveTo(point(70f)); up() }
+        attendre()
+        assertEquals(r, recharge)
+
+        // Pendant le geste, l'heure suit déjà, mais rien n'est décidé
+        regle.onRoot().performTouchInput { down(point(80f)); moveTo(point(84f)); moveTo(point(92f)); moveTo(point(104f)) }
+        attendre()
+        photo("19-cible-en-cours")
+        regle.onNodeWithText("Fin à 21:22").assertIsDisplayed()
+        assertEquals(r, recharge)
+        regle.onRoot().performTouchInput { up() }
+        attendre()
+        assertEquals(Recharge.lancer(20, 100, TypeRecharge.RUE_11, depart0), recharge)
+        assertEquals(1, visees)
+
+        // Vers le bas, la poignée s'arrête juste au-dessus du niveau atteint
+        regle.onRoot().performTouchInput { down(point(99f)); moveTo(point(90f)); moveTo(point(10f)); up() }
+        attendre()
+        assertEquals(44, recharge!!.cible)
+        // Et TalkBack peut le faire aussi
+        regle.onNodeWithContentDescription("Charger jusqu'à").performSemanticsAction(SemanticsActions.SetProgress) { it(80f) }
+        attendre()
+        assertEquals(r, recharge)
+    }
+
+    /** Sur une borne rapide, tirer la cible loin à gauche s'arrête au niveau atteint, qui ne bouge pas. */
+    @Test fun ciblePousseeAuPlusBas() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RAPIDE_100, depart0)
+        recharge = r
+        maintenant = depart0 + 10 * MINUTE + 20_000
+        val niveau = r.niveau(maintenant)
+        ouvrir()
+        val poignee = regle.onNodeWithContentDescription("Charger jusqu'à").fetchSemanticsNode().boundsInRoot.center
+        regle.onRoot().performTouchInput { down(poignee) }
+        repeat(40) {
+            regle.onRoot().performTouchInput { moveTo(androidx.compose.ui.geometry.Offset(poignee.x - 15f * it, poignee.y)) }
+            regle.waitForIdle()
+            regle.onNodeWithContentDescription("Batterie à $niveau", substring = true).assertExists()
+        }
+        regle.onRoot().performTouchInput { up() }
+        attendre()
+        assertEquals(niveau + 1, recharge!!.cible)
+        assertTrue(recharge!!.fin > maintenant)
+    }
+
+    @Test fun gesteInterrompu() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
+        recharge = r
+        maintenant = depart0 + 74 * MINUTE
+        ouvrir()
+        val poignee = regle.onNodeWithContentDescription("Charger jusqu'à").fetchSemanticsNode().boundsInRoot.center
+        regle.onRoot().performTouchInput { down(poignee); moveBy(androidx.compose.ui.geometry.Offset(40f, 0f)); moveBy(androidx.compose.ui.geometry.Offset(60f, 0f)); cancel() }
+        attendre()
+        assertEquals(r, recharge)
+        assertEquals(0, visees)
+        regle.onNodeWithText("Fin à 19:52").assertIsDisplayed()
+    }
+
+    @Test fun prixPersonnelEtEngrenage() {
+        preferences = Preferences().avecPrix(TypeRecharge.RUE_11, 40)
+        ouvrir()
+        regle.onNodeWithText("35\u00A0kWh, environ 14\u00A0€").assertIsDisplayed()
+        regle.onNodeWithContentDescription("Préférences").assertHeightIsAtLeast(Espaces.toucher).assertWidthIsAtLeast(Espaces.toucher).performClick()
+        assertEquals(1, engrenage)
+        regle.onNodeWithText("J'ai lancé la recharge !").performClick()
+        attendre()
+        regle.onNodeWithText("35\u00A0kWh, environ 14\u00A0€").assertIsDisplayed()
+        regle.onNodeWithContentDescription("Préférences").assertDoesNotExist()
+    }
+
+    /** Une recharge finie se quitte exprès
+ : rien à rattraper. */
     @Test fun rienAReprendreUneFoisFinie() {
         val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
         recharge = r

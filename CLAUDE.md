@@ -15,7 +15,7 @@ Le [README](README.md) décrit l'usage, l'organisation du code, l'origine de cha
 
 ## L'esprit de l'application
 
-Sobre et simple. Dans le doute, retirer plutôt qu'ajouter. Un seul écran, bleu nuit de jour comme de nuit, le rose réservé à l'énergie.
+Sobre et simple. Dans le doute, retirer plutôt qu'ajouter. Un seul écran, plus une page Préférences derrière un engrenage, bleu nuit de jour comme de nuit, le rose réservé à l'énergie.
 
 Retiré à la demande du propriétaire. Ne pas le remettre ni le proposer, sauf s'il le redemande lui-même :
 
@@ -35,12 +35,13 @@ Déjà proposé et non retenu à ce jour. Ne plus le proposer spontanément. S'i
 - boutons « Débranchée » et « Rappeler dans 10 min » dans la notification ;
 - alerte qui sonne même en silencieux ;
 - lien qui arrête aussi le chrono de l'autre téléphone ;
-- prix personnel par borne ;
 - avertissement sur les frais d'occupation la nuit (la 1.1 les calculait, retirés avec l'heure de débranchement) ;
 - autonomie en kilomètres : écartée, la voiture l'affiche mieux ;
 - niveau de départ retenu d'une fois à l'autre, phrase d'avertissement au-delà de 80 % ;
 - mise à jour installée sans passer par le navigateur ;
 - cacher la borne 7,4 kW : écarté, c'est la puissance de la plupart des bornes de rue bruxelloises.
+
+Une préférence n'a sa place que si les deux téléphones peuvent vouloir une valeur différente, ou si elle évite une nouvelle version. Le reste se décide dans le code.
 
 ## Commandes
 
@@ -77,12 +78,13 @@ L'alerte, le partage et le compte à rebours reposent tous sur l'heure de fin.
 - **Noms de `TypeRecharge`** (`PRISE_14A`, `RUE_7`, `RUE_11`, `RAPIDE_50`, `RAPIDE_100`). Ils sont enregistrés sur les téléphones, écrits dans les liens et connus de la page web. Pour en renommer un, compléter `depuisNom` et faire accepter l'ancien nom par `LienPartage.lire`, qui exige aujourd'hui le nom exact. Un téléphone pas encore à jour refusera quand même le nouveau nom : le plus sûr est de ne pas renommer.
 - **`applicationId`, clé, `assetlinks.json`.** Ces trois éléments vont ensemble : en changer un empêche les liens de s'ouvrir dans l'application, et changer l'un des deux premiers empêche aussi la mise à jour.
 - **Dépôt privé.** Les versions 3.2 et suivantes cherchent les mises à jour ici, sans compte. Passer ce dépôt en privé les couperait en silence.
+- **Catégories de notification.** Android fige le son, la vibration et l'importance d'une catégorie dès sa création. Pour les changer dans le code, il faut un nouvel identifiant et supprimer l'ancien, comme la 3.8 l'a fait (`fin-de-recharge` devenu `alerte`). Le choix fait par l'utilisateur dans Android est alors perdu.
 - **État de l'écran.** Toutes les valeurs affichées se calculent ensemble, en haut de `EcranRecharge`. Un calcul dispersé dans les blocs a déjà fait planter une version.
 - **Glissement des poignées.** Deux mouvements peuvent arriver avant que l'écran se redessine. Comparer à la dernière valeur retenue dans le geste, pas à celle affichée.
-- **Boîtes de dialogue.** Un test Robolectric ne se termine pas tant qu'une boîte de dialogue est ouverte.
+- **Tests qui ne se terminent pas.** Un test Robolectric reste bloqué tant qu'une boîte de dialogue est ouverte, ou si une activité lancée par `createAndroidComposeRule` reçoit un autre lien. `NavigationTest.kt` montre comment faire.
 
 ## Ce qui n'a pas été vérifié
 
 Confirmé sur un vrai téléphone : le signalement d'une nouvelle version. Inutile de le retester dans un émulateur.
 
-Jamais vérifié sur un vrai téléphone, à la connaissance de ce fichier : la force des vibrations, l'aspect de la notification sur l'écran verrouillé, l'ouverture automatique d'un lien reçu par message et l'ouverture des réglages de notification.
+Jamais vérifié sur un vrai téléphone, à la connaissance de ce fichier : la force des vibrations, l'aspect de la notification sur l'écran verrouillé, l'ouverture automatique d'un lien reçu par message l'ouverture des réglages de notification et la levée des restrictions de batterie.

@@ -61,12 +61,18 @@ class PlancheTest {
                     Style("note, 15", "35 kWh, environ 21 €", Textes.note)
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         TypeRecharge.entries.forEach { Icon(painterResource(it.icone), null, Modifier.size(36.dp), tint = Couleurs.lune) }
+                        Icon(painterResource(R.drawable.ic_reglages), null, Modifier.size(28.dp), tint = Couleurs.brume)
+                        Icon(painterResource(R.drawable.ic_app), null, Modifier.background(Couleurs.nuit1, Formes.surface).size(56.dp), tint = Color.Unspecified)
                     }
-                    Icon(painterResource(R.drawable.ic_app), null, Modifier.background(Couleurs.nuit1, Formes.surface).size(108.dp), tint = Color.Unspecified)
+                    Column(Modifier.width(364.dp)) {
+                        LigneCrans("Avance, prise et rue", 10, 5..30, 5, ::formaterDuree) {}
+                        LigneInterrupteur("Sonner aussi à la fin", true) {}
+                        LigneInterrupteur("Sonner sur prise renforcée", false) {}
+                    }
                 }
                 Column(Modifier.width(364.dp), Arrangement.spacedBy(20.dp)) {
                     Jauge(20, 80, TypeRecharge.RAPIDE_100, null, 80.dp, {}, {})
-                    Jauge(20, 80, TypeRecharge.RUE_11, 43, 80.dp, {}, {})
+                    Jauge(20, 80, TypeRecharge.RUE_11, 43, 80.dp, {}, {}, onLacher = {})
                     Column {
                         LigneBorne(TypeRecharge.RUE_11, "3 h 10", true, 52.dp) {}
                         LigneBorne(TypeRecharge.RAPIDE_50, "43 min", false, 52.dp) {}

@@ -67,26 +67,31 @@ private class Gabarit(
 
 /** Le temps de rattraper un « Arrêter » touché par erreur. */
 private const val REPRENDRE_MS = 10_000L
+/** « Reprendre » prend la place d'« Arrêter » : un double appui ne doit pas toucher les deux. */
+private const val DOUBLE_APPUI_MS = 500L
 
 private val ORDINAIRE = Gabarit(104, ligne = 52.dp, ecart = Espaces.ecart, tete = 40.dp, descente = 64.dp, batterie = 80.dp, batterieEnCours = 128.dp)
 private val COMPACT = Gabarit(88, ligne = 48.dp, ecart = Espaces.grand, tete = 24.dp, descente = 40.dp, batterie = 72.dp, batterieEnCours = 112.dp)
 private val PETIT = Gabarit(72, ligne = 48.dp, ecart = Espaces.moyen, tete = 8.dp, descente = 8.dp, batterie = 56.dp, batterieEnCours = 80.dp)
 
 /**
- * L'unique écran. Sans [recharge], on règle et on lance. Avec une [recharge], on suit le chrono :
+ * L'écran principal. Sans [recharge], on règle et on lance. Avec une [recharge], on suit le chrono :
  * la liste s'efface et l'essentiel descend vers le centre.
  */
 @Composable
 fun EcranRecharge(
     reglages: Reglages,
     recharge: Recharge?,
+    preferences: Preferences,
     alerteAutorisee: Boolean,
     onRetenir: (Reglages) -> Unit,
     onLancer: (Recharge) -> Unit,
     onArreter: () -> Unit,
     onReprendre: (Recharge) -> Unit,
+    onViser: (Recharge) -> Unit,
     onPartager: (Recharge) -> Unit,
     onAutoriserAlerte: () -> Unit,
+    onPreferences: () -> Unit,
     nouveaute: Version? = null,
     onTelecharger: (Version) -> Unit = {},
     departInitial: Int = 20,
@@ -113,14 +118,25 @@ fun EcranRecharge(
     }
 
     var arretee by remember { mutableStateOf<Recharge?>(null) }
+    var reprendrePret by remember { mutableStateOf(false) }
     LaunchedEffect(arretee) {
-        delay(REPRENDRE_MS)
+        delay(DOUBLE_APPUI_MS)
+        reprendrePret = true
+        delay(REPRENDRE_MS - DOUBLE_APPUI_MS)
         arretee = null
     }
 
+    // La cible que le doigt est en train de choisir pendant la recharge.
+    var visee by remember(recharge) { mutableStateOf<Int?>(null) }
+
     // Tout est calculé ici, ensemble : les blocs de l'écran peuvent se redessiner séparément.
-    val vue = if (recharge != null) vueEnCours(recharge, maintenant) else vueReglage(depart, cible, type, maintenant)
     val enCharge = recharge != null && maintenant < recharge.fin
+    val vue = when {
+        recharge == null -> vueReglage(depart, cible, type, maintenant, preferences)
+        enCharge -> vueEnCours(visee?.let { recharge.viser(it, maintenant) } ?: recharge, maintenant, preferences)
+            .copy(niveau = recharge.niveau(maintenant)) // la batterie ne bouge pas pendant qu'on déplace la cible
+        else -> vueEnCours(recharge, maintenant, preferences)
+    }
     val retour = LocalHapticFeedback.current
 
     val haut: @Composable (Gabarit) -> Unit = { gabarit ->
@@ -131,15 +147,19 @@ fun EcranRecharge(
         Column {
             Box(Modifier.fillMaxWidth().height(tete), contentAlignment = Alignment.TopEnd) {
                 // Le texte s'aligne sur la marge de l'écran, sa zone à toucher déborde.
-                Box(Modifier.offset(x = Espaces.moyen).wrapContentHeight(Alignment.Top, unbounded = true)) {
+                Row(Modifier.offset(x = Espaces.moyen).wrapContentHeight(Alignment.Top, unbounded = true)) {
                     if (enCharge) {
-                        Lien("Arrêter", { arretee = recharge; onArreter() })
+                        Lien("Arrêter", { reprendrePret = false; arretee = recharge; onArreter() })
                     } else if (recharge == null && aReprendre != null) {
-                        Lien("Reprendre", { arretee = null; onReprendre(aReprendre) })
+                        Lien("Reprendre", { if (reprendrePret) { arretee = null; onReprendre(aReprendre) } })
                     } else if (nouveaute != null) {
                         // Déborde vers le bas plutôt que de décaler l'écran. Sur un petit écran, il longe la durée.
                         val texte = if (gabarit === PETIT) "Version ${nouveaute.nom}" else "Version ${nouveaute.nom} disponible"
                         Lien(texte, { onTelecharger(nouveaute) }, point = true)
+                    }
+                    // Seulement pendant le réglage : le chrono reste seul à l'écran.
+                    if (recharge == null && aReprendre == null) {
+                        BoutonIcone(R.drawable.ic_reglages, "Préférences", Modifier.offset(x = -Espaces.petit / 2), onPreferences)
                     }
                 }
             }
@@ -157,8 +177,16 @@ fun EcranRecharge(
                     if (cible <= depart) cible = depart + 1
                 },
                 onCible = {
-                    cible = it.coerceIn(1, 100)
-                    if (depart >= cible) depart = cible - 1
+                    if (recharge != null) {
+                        visee = it
+                    } else {
+                        cible = it.coerceIn(1, 100)
+                        if (depart >= cible) depart = cible - 1
+                    }
+                },
+                onLacher = if (recharge == null || !enCharge) null else { valide ->
+                    val choisie = visee
+                    if (valide && choisie != null && choisie != recharge.cible) onViser(recharge.viser(choisie, heure())) else visee = null
                 },
             )
             Row(
@@ -244,12 +272,12 @@ internal data class Vue(
     val niveau: Int?,
 )
 
-private fun energie(depart: Int, cible: Int, type: TypeRecharge): String {
-    val e = estimer(depart, cible, type)
+private fun energie(depart: Int, cible: Int, type: TypeRecharge, preferences: Preferences): String {
+    val e = estimer(depart, cible, type, preferences.prixKwh(type))
     return "${formaterKwh(e.kwhBorne)}, environ ${formaterCout(e.cout)}"
 }
 
-internal fun vueReglage(depart: Int, cible: Int, type: TypeRecharge, maintenant: Long): Vue {
+internal fun vueReglage(depart: Int, cible: Int, type: TypeRecharge, maintenant: Long, preferences: Preferences = Preferences()): Vue {
     val minutes = estimer(depart, cible, type).minutes
     val fin = maintenant + minutes * MINUTE
     return Vue(
@@ -257,19 +285,19 @@ internal fun vueReglage(depart: Int, cible: Int, type: TypeRecharge, maintenant:
         valeur = formaterDuree(minutes),
         avantHeure = "Fin ${avantHeure(maintenant, fin)}",
         heure = formaterHeure(fin),
-        energie = energie(depart, cible, type),
+        energie = energie(depart, cible, type, preferences),
         depart = depart, cible = cible, type = type, niveau = null,
     )
 }
 
-internal fun vueEnCours(r: Recharge, maintenant: Long): Vue {
+internal fun vueEnCours(r: Recharge, maintenant: Long, preferences: Preferences = Preferences()): Vue {
     val terminee = maintenant >= r.fin
     return Vue(
         etat = if (terminee) "Recharge terminée" else "Il reste",
         valeur = if (terminee) "${r.cible}\u00A0%" else formaterDuree(r.minutesRestantes(maintenant)),
         avantHeure = if (terminee) "Depuis" else "Fin ${avantHeure(maintenant, r.fin)}",
         heure = formaterHeure(r.fin),
-        energie = energie(r.depart, r.cible, r.type),
+        energie = energie(r.depart, r.cible, r.type, preferences),
         depart = r.depart, cible = r.cible, type = r.type, niveau = r.niveau(maintenant),
     )
 }

@@ -13,7 +13,7 @@ const val CAPACITE_UTILE_KWH = 51.0
  *   En courant alternatif, elle est déduite des temps 20 à 80 % publiés par Peugeot.
  *   En courant continu, c'est un plafond : la courbe de la voiture fait le reste.
  * @property pertes part de l'énergie facturée qui n'arrive pas dans la batterie.
- * @property prixKwh prix moyen en euros par kWh.
+ * @property prixKwh prix moyen en euros par kWh, modifiable dans les Préférences.
  *
  * L'origine de chaque valeur, et ce qu'elle vaut, est dans le README.
  */
@@ -71,12 +71,12 @@ fun minutesCumulees(depart: Int, cible: Int, type: TypeRecharge): DoubleArray {
 
 fun dureeExacteMinutes(depart: Int, cible: Int, type: TypeRecharge): Double = minutesCumulees(depart, cible, type).last()
 
-fun estimer(depart: Int, cible: Int, type: TypeRecharge): Estimation {
+fun estimer(depart: Int, cible: Int, type: TypeRecharge, prixKwh: Double = type.prixKwh): Estimation {
     val kwhBorne = (cible - depart) * CAPACITE_UTILE_KWH / 100 / (1 - type.pertes)
     return Estimation(
         minutes = arrondirDuree(dureeExacteMinutes(depart, cible, type)),
         kwhBorne = kwhBorne,
-        cout = kwhBorne * type.prixKwh,
+        cout = kwhBorne * prixKwh,
     )
 }
 

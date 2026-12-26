@@ -39,7 +39,12 @@ object LienPartage {
 
     /**
      * Il n'y a qu'une voiture : la recharge lancée en dernier l'emporte. Toucher deux fois le même lien,
-     * ou son propre lien, ne change donc rien.
+     * ou son propre lien, ne change donc rien. Le même départ avec une autre cible veut dire qu'elle a été
+     * changée en cours de charge : le lien qu'on vient de toucher l'emporte.
      */
-    fun remplace(recue: Recharge, enCours: Recharge?): Boolean = enCours == null || recue.debut > enCours.debut
+    fun remplace(recue: Recharge, enCours: Recharge?): Boolean {
+        if (enCours == null) return true
+        val memeDepart = recue.debut / 1000 == enCours.debut / 1000 // le lien arrondit à la seconde
+        return if (memeDepart) recue.cible != enCours.cible else recue.debut > enCours.debut
+    }
 }

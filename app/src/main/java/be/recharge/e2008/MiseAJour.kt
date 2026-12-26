@@ -25,11 +25,15 @@ object MiseAJour {
     fun lire(texte: String?): Version? =
         FORMAT.matchEntire(texte.orEmpty().trim())?.destructured?.let { (code, nom) -> Version(code.toInt(), nom) }
 
-    /** Donne tout de suite la nouveauté déjà connue, puis celle que GitHub annonce. */
+    /**
+     * Donne tout de suite la nouveauté déjà connue, puis celle que GitHub annonce. [onFin] dit si GitHub a
+     * répondu. Les deux arrivent hors du fil de l'écran.
+     */
     fun verifier(
         contexte: Context,
         installee: Int = BuildConfig.VERSION_CODE,
         telecharger: () -> String? = ::telecharger,
+        onFin: (Boolean) -> Unit = {},
         onNouveaute: (Version?) -> Unit,
     ) {
         val prefs = contexte.applicationContext.getSharedPreferences("version", Context.MODE_PRIVATE)
@@ -37,9 +41,12 @@ object MiseAJour {
         signaler()
         thread(name = "version") {
             val derniere = telecharger()
-            if (lire(derniere) == null) return@thread
-            prefs.edit(commit = true) { putString("derniere", derniere) }
-            signaler()
+            val lisible = lire(derniere) != null
+            if (lisible) {
+                prefs.edit(commit = true) { putString("derniere", derniere) }
+                signaler()
+            }
+            onFin(lisible)
         }
     }
 

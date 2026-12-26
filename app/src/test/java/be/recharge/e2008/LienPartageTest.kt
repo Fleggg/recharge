@@ -67,12 +67,15 @@ class LienPartageTest {
         assertFalse(LienPartage.remplace(r, r.copy(debut = r.debut + 640))) // son propre lien, arrondi à la seconde
         assertFalse(LienPartage.remplace(r.copy(debut = r.debut - 60_000), r))
         assertTrue(LienPartage.remplace(r.copy(debut = r.debut + 60_000), r))
+        // Même départ, autre cible : elle a été changée en cours de charge, le lien touché l'emporte
+        assertTrue(LienPartage.remplace(r.viser(100, maintenant), r))
+        assertTrue(LienPartage.remplace(r, r.copy(debut = r.debut + 640).viser(100, maintenant)))
     }
 
     @Test fun `ouvrir le lien lance le chrono et programme l'alerte`() {
         val ecran = Robolectric.buildActivity(MainActivity::class.java, vue(LienPartage.ecrire(r))).setup()
         assertEquals(r, memoire.recharge)
-        assertEquals(r.alerte, alarmes.scheduledAlarms.single().triggerAtMs)
+        assertEquals(r.alerte(), alarmes.scheduledAlarms.single().triggerAtMs)
 
         // Un lien plus ancien arrive pendant la charge : ignoré
         ecran.newIntent(vue(lien(depart = 5, debut = maintenant / 1000 - 600)))
@@ -81,7 +84,7 @@ class LienPartageTest {
         val suivante = Recharge.lancer(30, 90, TypeRecharge.RAPIDE_50, maintenant + 5000)
         ecran.newIntent(vue(LienPartage.ecrire(suivante)))
         assertEquals(suivante, memoire.recharge)
-        assertEquals(suivante.alerte, alarmes.scheduledAlarms.single().triggerAtMs)
+        assertEquals(suivante.alerte(), alarmes.scheduledAlarms.single().triggerAtMs)
     }
 
     @Test fun `lien ouvert apres la fin, pas d'alerte`() {

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -61,6 +62,8 @@ private val POIGNEE = 5.dp
 private val DEPASSEMENT = 10.dp
 private val INTERVALLE = 5.dp
 private val REPERE = 3.dp
+/** On saisit une poignée jusqu'à cette distance. */
+private val PRISE = 28.dp
 
 private const val AUCUNE = 0
 private const val GAUCHE = 1
@@ -77,7 +80,9 @@ private fun placeChiffres(): Dp = with(LocalDensity.current) { Textes.repere.lin
  * plat sur une borne lente, en pente douce sur une borne rapide.
  *
  * Avec un [niveau], c'est l'avancement de la recharge : une batterie qui se remplit, comme sur un
- * téléphone, et un repère à la cible. Le point de départ et la courbe n'y servent plus à rien.
+ * téléphone, et un repère à la cible. Le point de départ et la courbe n'y servent plus à rien. Avec
+ * [onLacher], ce repère est une poignée : [onCible] suit le doigt, puis [onLacher] valide, ou annule si
+ * Android a interrompu le geste.
  */
 @Composable
 fun Jauge(
@@ -89,6 +94,7 @@ fun Jauge(
     onDepart: (Int) -> Unit,
     onCible: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onLacher: ((valide: Boolean) -> Unit)? = null,
 ) {
     val mesure = rememberTextMeasurer()
     val suivi = niveau != null
@@ -99,14 +105,55 @@ fun Jauge(
     val cibleActuelle by rememberUpdatedState(cible)
     val changerDepart by rememberUpdatedState(onDepart)
     val changerCible by rememberUpdatedState(onCible)
+    val niveauActuel by rememberUpdatedState(niveau)
+    val lacher by rememberUpdatedState(onLacher)
     var tenue by remember { mutableIntStateOf(AUCUNE) }
 
     // Au lancement, le rose redescend de la cible au niveau réel, puis remonte pendant la charge.
     val rempli by animateFloatAsState((niveau ?: cible).toFloat(), tween(if (niveau == null) 0 else Mouvements.MOYEN), label = "niveau")
 
-    val gestes = if (niveau != null) Modifier else Modifier
+    // Un cran léger à chaque pourcent, plus net tous les 10 : on règle sans fixer le chiffre.
+    fun vibrer(p: Int, versCible: Boolean) = retour.performHapticFeedback(
+        when {
+            versCible && p == CRAN -> HapticFeedbackType.LongPress
+            p % 10 == 0 -> HapticFeedbackType.SegmentTick
+            else -> HapticFeedbackType.SegmentFrequentTick
+        },
+    )
+
+    val gestes = if (niveau != null && onLacher == null) Modifier else if (niveau != null) Modifier
         .systemGestureExclusion()
-        .pointerInput(Unit) {
+        .pointerInput(suivi) {
+            // Pendant la recharge, un appui ne change rien : il faut saisir la poignée et la faire glisser.
+            awaitEachGesture {
+                val appui = awaitFirstDown()
+                val poignee = size.width * cibleActuelle / 100f
+                if (abs(appui.position.x - poignee) > PRISE.toPx()) return@awaitEachGesture
+                val debut = awaitHorizontalTouchSlopOrCancellation(appui.id) { mouvement, _ -> mouvement.consume() }
+                    ?: return@awaitEachGesture
+                tenue = DROITE
+                var dernier = cibleActuelle
+                // Mesuré à l'appui, pas au début du glissement : sinon la poignée garderait un retard sur le doigt.
+                val ecart = poignee - appui.position.x
+                val deplacer: (Float) -> Unit = { x ->
+                    val p = accrocher((x + ecart) / size.width * 100).coerceIn(((niveauActuel ?: 0) + 1).coerceAtMost(100), 100)
+                    if (p != dernier) {
+                        dernier = p
+                        vibrer(p, versCible = true)
+                        changerCible(p)
+                    }
+                }
+                deplacer(debut.position.x)
+                val valide = horizontalDrag(debut.id) {
+                    deplacer(it.position.x)
+                    it.consume()
+                }
+                tenue = AUCUNE
+                lacher?.invoke(valide)
+            }
+        } else Modifier
+        .systemGestureExclusion()
+        .pointerInput(suivi) {
             fun abscisse(pourcent: Int) = size.width * pourcent / 100f
             awaitEachGesture {
                 val appui = awaitFirstDown()
@@ -122,20 +169,13 @@ fun Jauge(
                     val p = if (prendDepart) vise.roundToInt().coerceIn(0..99) else accrocher(vise).coerceIn(1..100)
                     if (p != dernier) {
                         dernier = p
-                        // Un cran léger à chaque pourcent, plus net tous les 10 : on règle sans fixer le chiffre.
-                        retour.performHapticFeedback(
-                            when {
-                                !prendDepart && p == CRAN -> HapticFeedbackType.LongPress
-                                p % 10 == 0 -> HapticFeedbackType.SegmentTick
-                                else -> HapticFeedbackType.SegmentFrequentTick
-                            },
-                        )
+                        vibrer(p, versCible = !prendDepart)
                         if (prendDepart) changerDepart(p) else changerCible(p)
                     }
                 }
                 // Doigt posé près de la poignée : elle garde son écart au doigt, donc elle ne saute pas.
                 val poignee = abscisse(if (prendDepart) departActuel else cibleActuelle)
-                val ecart = if (abs(x0 - poignee) <= 28.dp.toPx()) poignee - x0 else 0f
+                val ecart = if (abs(x0 - poignee) <= PRISE.toPx()) poignee - x0 else 0f
                 if (ecart == 0f) deplacer(x0)
                 appui.consume()
                 horizontalDrag(appui.id) {
@@ -176,8 +216,11 @@ fun Jauge(
                     drawPath(silhouette, Couleurs.nuit2)
                     clipRect(right = x(rempli)) { drawPath(silhouette, Couleurs.rose) }
                 }
-                // À 100 %, le bord de la batterie suffit.
-                if (cible < 100) barre(x(cible.toFloat()), haut, bas, REPERE.toPx())
+                if (onLacher != null) {
+                    barre(x(cible.toFloat()), haut, bas, epaisseur(tenue == DROITE))
+                } else if (cible < 100) { // à 100 %, le bord de la batterie suffit
+                    barre(x(cible.toFloat()), haut, bas, REPERE.toPx())
+                }
             }
 
             val b = mesure.measure("$cible\u00A0%", Textes.repere)
@@ -199,6 +242,13 @@ fun Jauge(
             Poignee("Charger jusqu'à", cible, 1f..100f, Modifier.offset(x = pas * cible), onCible)
         } else {
             Box(Modifier.fillMaxSize().semantics { contentDescription = "Batterie à $niveau % environ, sur $cible %" })
+            if (onLacher != null) {
+                val pas = (maxWidth - Espaces.toucher) / 100
+                Poignee("Charger jusqu'à", cible, (niveau + 1f).coerceAtMost(100f)..100f, Modifier.offset(x = pas * cible)) {
+                    onCible(it.coerceIn((niveau + 1).coerceAtMost(100), 100))
+                    onLacher(true)
+                }
+            }
         }
     }
 }

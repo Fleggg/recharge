@@ -88,6 +88,9 @@ object Formes {
 object Mouvements {
     const val COURT = 200
     const val MOYEN = 400
+    /** Un bouton maintenu se met à défiler après ce délai, puis avance à ce rythme. */
+    const val MAINTIEN = 400L
+    const val DEFILEMENT = 70L
 }
 
 @Composable

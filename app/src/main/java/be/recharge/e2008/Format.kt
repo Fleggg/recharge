@@ -27,8 +27,12 @@ fun formaterKwh(kwh: Double): String =
     if (kwh < 9.95) String.format(Locale.FRANCE, "%.1f", kwh) + "${INSECABLE}kWh"
     else "${kwh.roundToInt()}${INSECABLE}kWh"
 
+/** 0,62 €, le prix d'un kWh. */
+fun formaterPrix(centimes: Int): String = String.format(Locale.FRANCE, "%.2f", centimes / 100.0) + "$INSECABLE€"
+
 /** Coût volontairement arrondi : à l'euro au-delà de 10 €, à 50 centimes en dessous. */
 fun formaterCout(euros: Double): String {
+    if (euros < 0.005) return "0$INSECABLE€"
     if (euros >= 9.75) return "${euros.roundToInt()}$INSECABLE€"
     val demi = ((euros * 2).roundToInt() / 2.0).coerceAtLeast(0.5)
     val texte = if (demi % 1.0 == 0.0) demi.toInt().toString() else String.format(Locale.FRANCE, "%.2f", demi)
