@@ -123,7 +123,7 @@ fun EcranRecharge(
                 Box(Modifier.offset(x = Espaces.moyen).wrapContentHeight(Alignment.Top, unbounded = true)) {
                     if (enCharge) {
                         Lien("Arrêter", onArreter)
-                    } else if (reglage && nouveaute != null) {
+                    } else if (nouveaute != null) {
                         // Déborde vers le bas plutôt que de décaler l'écran. Sur un petit écran, il longe la durée.
                         val texte = if (gabarit === PETIT) "Version ${nouveaute.nom}" else "Version ${nouveaute.nom} disponible"
                         Lien(texte, { onTelecharger(nouveaute) }, point = true)

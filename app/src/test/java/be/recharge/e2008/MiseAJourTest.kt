@@ -17,40 +17,28 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [35])
 class MiseAJourTest {
     private val contexte: Context = RuntimeEnvironment.getApplication()
-    private val t0 = 1_798_300_000_000
-    private var lectures = 0
 
     /** Ce que l'écran reçoit, dans l'ordre. « rien » : aucune nouveauté à montrer. */
-    private fun verifier(maintenant: Long, reponse: String?, installee: Int = 7): List<String> {
+    private fun ouvrir(reponse: String?, installee: Int = 7): List<String> {
         val recus = LinkedBlockingQueue<String>()
-        MiseAJour.verifier(contexte, maintenant, installee, { lectures++; reponse }) { recus += it?.nom ?: "rien" }
+        MiseAJour.verifier(contexte, installee, { reponse }) { recus += it?.nom ?: "rien" }
         val liste = mutableListOf(recus.poll(1, TimeUnit.SECONDS)!!)
         recus.poll(300, TimeUnit.MILLISECONDS)?.let { liste += it }
         return liste
     }
 
-    @Test fun `signale une version plus recente et la retient`() {
-        assertEquals(listOf("rien", "3.3"), verifier(t0, "8 3.3"))
-        // Moins d'une heure après : même réponse, sans connexion
-        assertEquals(listOf("3.3"), verifier(t0 + 59 * MINUTE, "9 3.4"))
-        assertEquals(1, lectures)
-        assertEquals(listOf("3.3", "3.4"), verifier(t0 + 60 * MINUTE, "9 3.4"))
+    @Test fun `verifie a chaque ouverture, meme juste apres une premiere verification`() {
+        assertEquals(listOf("rien", "rien"), ouvrir("7 3.2"))
+        assertEquals(listOf("rien", "3.3"), ouvrir("8 3.3"))
+        assertEquals(listOf("3.3", "3.4"), ouvrir("9 3.4"))
         // Après l'installation, plus rien à signaler
-        assertEquals(listOf("rien"), verifier(t0 + 61 * MINUTE, "9 3.4", installee = 9))
+        assertEquals(listOf("rien", "rien"), ouvrir("9 3.4", installee = 9))
     }
 
-    @Test fun `se tait quand la version est a jour`() {
-        assertEquals(listOf("rien", "rien"), verifier(t0, "7 3.2"))
-    }
-
-    @Test fun `sans reseau, reessaie a l'ouverture suivante`() {
-        assertEquals(listOf("rien"), verifier(t0, null))
-        assertEquals(listOf("rien", "3.3"), verifier(t0 + MINUTE, "8 3.3"))
-    }
-
-    @Test fun `une horloge reculee ne bloque pas la verification`() {
-        verifier(t0, "7 3.2")
-        assertEquals(listOf("rien", "3.3"), verifier(t0 - 24 * 60 * MINUTE, "8 3.3"))
+    @Test fun `sans reseau, garde ce qu'elle sait et reessaie a l'ouverture suivante`() {
+        assertEquals(listOf("rien"), ouvrir(null))
+        assertEquals(listOf("rien", "3.3"), ouvrir("8 3.3"))
+        assertEquals(listOf("3.3"), ouvrir(null))
     }
 
     @Test fun `refuse tout contenu inattendu`() {

@@ -1,6 +1,6 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 3.3](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.3.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.4](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.4.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
@@ -14,18 +14,19 @@ Pendant la charge, l'heure de fin et le temps restant s'affichent sur l'écran v
 
 Prévue pour la version 156 ch (batterie de 54 kWh, 51 kWh utiles) avec le chargeur embarqué 11 kW.
 
-L'application ne se connecte à internet que pour lire sur GitHub le numéro de la dernière version, à l'ouverture et au plus une fois par heure. Elle n'envoie rien sur la voiture ni sur les recharges.
+L'application ne se connecte à internet que pour lire sur GitHub le numéro de la dernière version, à chaque ouverture. Elle n'envoie rien sur la voiture ni sur les recharges.
 
 ## Installer
 
 L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le téléphone, puis l'APK téléchargé, et autoriser l'installation depuis cette source. Une nouvelle version s'installe par-dessus la précédente et garde les réglages.
 
-À partir de la 3.2, un point en haut de l'écran signale une version plus récente. Le toucher télécharge l'APK.
+À partir de la 3.2, un point en haut de l'écran signale une version plus récente. Le toucher télécharge l'APK. Il ne s'affiche pas pendant une recharge, et GitHub peut mettre 5 minutes à diffuser une nouvelle version.
 
 ## Versions
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.4](apk/Recharge-e2008-3.4.apk) | 26 décembre 2026 | Nouvelle version cherchée à chaque ouverture, au lieu d'une fois par heure |
 | [3.3](apk/Recharge-e2008-3.3.apk) | 26 décembre 2026 | Suivi de la recharge plus lisible : une batterie qui se remplit, un repère à la cible |
 | [3.2](apk/Recharge-e2008-3.2.apk) | 26 décembre 2026 | Durées, pertes et prix recalés sur des mesures, signalement des nouvelles versions |
 | [3.1](apk/Recharge-e2008-3.1.apk) | 26 décembre 2026 | Le lien partagé fait sonner l'autre téléphone |

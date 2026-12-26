@@ -150,6 +150,11 @@ class EcranTest {
         attendre()
         regle.onNodeWithText("Version 3.3 disponible").assertDoesNotExist()
         regle.onNodeWithText("Arrêter").assertIsDisplayed()
+        // Une fois terminée, le signal revient
+        maintenant = recharge!!.fin + MINUTE
+        attendre()
+        regle.onNodeWithText("Version 3.3 disponible").assertIsDisplayed()
+        photo("16-nouvelle-version-terminee")
     }
 
     @Test @Config(qualifiers = "fr-rBE-w360dp-h640dp-xhdpi")
