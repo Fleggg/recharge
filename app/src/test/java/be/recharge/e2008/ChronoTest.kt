@@ -8,11 +8,14 @@ import android.app.NotificationManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -31,7 +34,11 @@ class ChronoTest {
     private fun instant(h: Int, m: Int) =
         LocalDateTime.of(2026, 12, 26, h, m).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-    private fun titre() = notifications.allNotifications.single().extras.getString(Notification.EXTRA_TITLE)
+    private fun affichee() = notifications.allNotifications.single()
+    private fun titre() = affichee().extras.getString(Notification.EXTRA_TITLE)
+    private fun texte() = affichee().extras.getString(Notification.EXTRA_TEXT)
+    private fun canal() = contexte.getSystemService(NotificationManager::class.java).getNotificationChannel(affichee().channelId)
+    private fun ouvrir() = Robolectric.buildActivity(MainActivity::class.java, Intent(Intent.ACTION_MAIN)).setup()
     private fun recevoirAlarme() = AlerteReceiver().onReceive(contexte, Intent())
 
     @Before fun preparer() {
@@ -56,58 +63,102 @@ class ChronoTest {
         assertEquals(r.fin, r.alerte)
     }
 
-    @Test fun `la notification annonce le temps restant reel`() {
+    @Test fun `une seule notification, du lancement a la fin`() {
         val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(16, 42))
-        Alerte.avertir(contexte, r, r.alerte)
-        assertEquals("Fin dans 10\u00A0min", titre())
-        assertEquals("80\u00A0% à 19:52. Pensez à libérer la borne.", notifications.allNotifications.single().extras.getString(Notification.EXTRA_TEXT))
-        Alerte.avertir(contexte, r, r.fin - 4 * MINUTE)
-        assertEquals("Fin dans 4\u00A0min", titre())
-        Alerte.avertir(contexte, r, r.fin + MINUTE)
-        assertEquals("Charge finie", titre())
+        Alerte.afficher(contexte, r, r.debut)
+        assertEquals("Fin à 19:52" to "Charge jusqu'à 80\u00A0%", titre() to texte())
+        assertNull(canal().sound)
+
+        // L'alerte prend sa place, sonne et garde le compte à rebours
+        Alerte.afficher(contexte, r, r.alerte, sonner = true)
+        assertEquals("Fin à 19:52" to "Bientôt 80\u00A0%. Libérez la borne.", titre() to texte())
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, canal().importance)
+        assertEquals(0, affichee().flags and Notification.FLAG_ONLY_ALERT_ONCE)
+        assertTrue(affichee().extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        assertEquals(r.fin, affichee().`when`)
+
+        // La fin aussi, sans bruit, et on peut l'effacer
+        Alerte.terminer(contexte, r, r.fin)
+        assertEquals("Charge finie" to "80\u00A0% à 19:52. Libérez la borne.", titre() to texte())
+        assertNull(canal().sound)
+        assertFalse(affichee().extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertEquals(0, affichee().flags and Notification.FLAG_ONGOING_EVENT)
+        assertEquals(12 * 60 * MINUTE, affichee().timeoutAfter)
     }
 
-    @Test fun `une seule notification par recharge, aucune une fois arretee`() {
-        memoire.recharge = Recharge.lancer(20, 80, TypeRecharge.RUE_11, System.currentTimeMillis())
-        recevoirAlarme()
-        assertEquals(1, notifications.size())
+    @Test fun `alerte effacee a la main, la fin ne revient pas`() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(16, 42))
+        Alerte.afficher(contexte, r, r.alerte, sonner = true)
         contexte.getSystemService(NotificationManager::class.java).cancelAll()
-        recevoirAlarme()
+        Alerte.terminer(contexte, r, r.fin)
         assertEquals(0, notifications.size())
+    }
+
+    @Test fun `sur une prise, pas de borne a liberer`() {
+        val r = Recharge.lancer(60, 80, TypeRecharge.PRISE_14A, instant(16, 0))
+        Alerte.afficher(contexte, r, r.alerte, sonner = true)
+        assertEquals("Bientôt 80\u00A0%", texte())
+        Alerte.terminer(contexte, r, r.fin)
+        assertEquals("80\u00A0% à ${formaterHeure(r.fin)}", texte())
+    }
+
+    @Test fun `le titre reste vrai apres minuit`() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(22, 0))
+        Alerte.afficher(contexte, r, r.debut)
+        assertEquals("Fin à 01:10", titre())
+    }
+
+    @Test fun `l'alarme sonne une fois, puis attend la fin`() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, System.currentTimeMillis() - 185 * MINUTE)
+        memoire.recharge = r
+        recevoirAlarme()
+        assertEquals("fin-de-recharge", affichee().channelId)
+        assertEquals(r.fin, alarmes.scheduledAlarms.single().triggerAtMs)
+        // Un réveil en double ne change rien
+        val avant = affichee()
+        recevoirAlarme()
+        assertSame(avant, affichee())
+        // La fin arrive
+        memoire.recharge = r.copy(debut = r.debut - 10 * MINUTE, fin = r.fin - 10 * MINUTE)
+        memoire.averti = true
+        recevoirAlarme()
+        assertEquals("Charge finie", titre())
+        assertEquals("recharge-en-cours", affichee().channelId)
+        // Une recharge arrêtée ne dit plus rien
+        Alerte.annuler(contexte)
         memoire.recharge = null
         recevoirAlarme()
         assertEquals(0, notifications.size())
     }
 
+    @Test fun `recharge courte, la fin sonne`() {
+        memoire.recharge = Recharge.lancer(50, 60, TypeRecharge.RAPIDE_100, System.currentTimeMillis() - 10 * MINUTE)
+        recevoirAlarme()
+        assertEquals("Charge finie", titre())
+        assertEquals("fin-de-recharge", affichee().channelId)
+        assertTrue(alarmes.scheduledAlarms.isEmpty())
+    }
+
     @Test fun `sans autorisation, pas de notification ni de plantage`() {
         shadowOf(contexte).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         notifications.setNotificationsEnabled(false)
-        Alerte.avertir(contexte, Recharge.lancer(20, 80, TypeRecharge.RUE_11, 0), 0)
+        Alerte.afficher(contexte, Recharge.lancer(20, 80, TypeRecharge.RUE_11, 0), 0, sonner = true)
         assertEquals(0, notifications.size())
     }
 
     @Test fun `temps restant pendant toute la charge`() {
         val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(16, 42))
-        Alerte.afficherSuivi(contexte, r, r.debut)
-        val n = notifications.allNotifications.single()
+        Alerte.afficher(contexte, r, r.debut)
+        val n = affichee()
         assertEquals("Fin à 19:52", titre())
-        assertEquals("Charge jusqu'à 80\u00A0%", n.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals("Charge jusqu'à 80\u00A0%", texte())
         assertEquals(r.fin, n.`when`)
         assertTrue(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
         assertTrue(n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
-        assertEquals(190 * MINUTE, n.timeoutAfter) // disparaît d'elle-même à la fin
+        assertEquals(191 * MINUTE, n.timeoutAfter) // disparaît d'elle-même si le réveil de la fin tarde
         assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility)
         assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
-        val canal = contexte.getSystemService(NotificationManager::class.java).getNotificationChannel(n.channelId)
-        assertNull(canal.sound)
-
-        // L'alerte s'ajoute, puis tout disparaît quand on arrête
-        Alerte.avertir(contexte, r, r.alerte)
-        assertEquals(2, notifications.size())
         Alerte.annuler(contexte)
-        assertEquals(0, notifications.size())
-
-        Alerte.afficherSuivi(contexte, r, r.fin)
         assertEquals(0, notifications.size())
     }
 
@@ -116,7 +167,36 @@ class ChronoTest {
         memoire.averti = true
         RedemarrageReceiver().onReceive(contexte, Intent(Intent.ACTION_BOOT_COMPLETED))
         assertEquals(1, notifications.size())
+        assertEquals(memoire.recharge!!.fin, alarmes.scheduledAlarms.single().triggerAtMs) // il ne reste que la fin
+    }
+
+    @Test fun `apres un redemarrage, une recharge finie ne revient pas`() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, System.currentTimeMillis() - 4 * 60 * MINUTE)
+        val redemarrer = { RedemarrageReceiver().onReceive(contexte, Intent(Intent.ACTION_BOOT_COMPLETED)) }
+        memoire.recharge = r
+        memoire.averti = true
+        redemarrer()
         assertTrue(alarmes.scheduledAlarms.isEmpty())
+        // Téléphone éteint pendant l'alerte : elle est due, sauf si c'est trop vieux
+        memoire.averti = false
+        redemarrer()
+        assertEquals(1, alarmes.scheduledAlarms.size)
+        Alerte.annuler(contexte)
+        memoire.recharge = r.copy(debut = r.debut - 12 * 60 * MINUTE, fin = r.fin - 12 * 60 * MINUTE)
+        redemarrer()
+        assertTrue(alarmes.scheduledAlarms.isEmpty())
+        assertEquals(0, notifications.size())
+    }
+
+    @Test fun `retour au reglage douze heures apres la fin`() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, System.currentTimeMillis())
+        fun finieDepuis(heures: Int) = r.copy(debut = r.debut - r.fin + r.debut - heures * 60 * MINUTE, fin = r.debut - heures * 60 * MINUTE)
+        memoire.recharge = finieDepuis(11)
+        ouvrir()
+        assertEquals(finieDepuis(11), memoire.recharge)
+        memoire.recharge = finieDepuis(13)
+        ouvrir()
+        assertNull(memoire.recharge)
     }
 
     @Test fun `message a partager`() {
@@ -135,9 +215,6 @@ class ChronoTest {
         RedemarrageReceiver().onReceive(contexte, Intent(Intent.ACTION_BOOT_COMPLETED))
         assertEquals(r.alerte, alarmes.scheduledAlarms.single().triggerAtMs)
         Alerte.annuler(contexte)
-        assertTrue(alarmes.scheduledAlarms.isEmpty())
-        memoire.averti = true
-        RedemarrageReceiver().onReceive(contexte, Intent(Intent.ACTION_BOOT_COMPLETED))
         assertTrue(alarmes.scheduledAlarms.isEmpty())
     }
 

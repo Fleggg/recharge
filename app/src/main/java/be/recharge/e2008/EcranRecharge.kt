@@ -65,6 +65,9 @@ private class Gabarit(
     val batterieEnCours: Dp,
 )
 
+/** Le temps de rattraper un « Arrêter » touché par erreur. */
+private const val REPRENDRE_MS = 10_000L
+
 private val ORDINAIRE = Gabarit(104, ligne = 52.dp, ecart = Espaces.ecart, tete = 40.dp, descente = 64.dp, batterie = 80.dp, batterieEnCours = 128.dp)
 private val COMPACT = Gabarit(88, ligne = 48.dp, ecart = Espaces.grand, tete = 24.dp, descente = 40.dp, batterie = 72.dp, batterieEnCours = 112.dp)
 private val PETIT = Gabarit(72, ligne = 48.dp, ecart = Espaces.moyen, tete = 8.dp, descente = 8.dp, batterie = 56.dp, batterieEnCours = 80.dp)
@@ -81,6 +84,7 @@ fun EcranRecharge(
     onRetenir: (Reglages) -> Unit,
     onLancer: (Recharge) -> Unit,
     onArreter: () -> Unit,
+    onReprendre: (Recharge) -> Unit,
     onPartager: (Recharge) -> Unit,
     onAutoriserAlerte: () -> Unit,
     nouveaute: Version? = null,
@@ -108,12 +112,19 @@ fun EcranRecharge(
         onRetenir(Reglages(cible, type))
     }
 
+    var arretee by remember { mutableStateOf<Recharge?>(null) }
+    LaunchedEffect(arretee) {
+        delay(REPRENDRE_MS)
+        arretee = null
+    }
+
     // Tout est calculé ici, ensemble : les blocs de l'écran peuvent se redessiner séparément.
     val vue = if (recharge != null) vueEnCours(recharge, maintenant) else vueReglage(depart, cible, type, maintenant)
     val enCharge = recharge != null && maintenant < recharge.fin
     val retour = LocalHapticFeedback.current
 
     val haut: @Composable (Gabarit) -> Unit = { gabarit ->
+        val aReprendre = arretee
         val reglage = recharge == null
         val tete by animateDpAsState(if (reglage) gabarit.tete else Espaces.toucher + gabarit.descente, tween(Mouvements.MOYEN), label = "tete")
         val batterie by animateDpAsState(if (reglage) gabarit.batterie else gabarit.batterieEnCours, tween(Mouvements.MOYEN), label = "batterie")
@@ -122,7 +133,9 @@ fun EcranRecharge(
                 // Le texte s'aligne sur la marge de l'écran, sa zone à toucher déborde.
                 Box(Modifier.offset(x = Espaces.moyen).wrapContentHeight(Alignment.Top, unbounded = true)) {
                     if (enCharge) {
-                        Lien("Arrêter", onArreter)
+                        Lien("Arrêter", { arretee = recharge; onArreter() })
+                    } else if (recharge == null && aReprendre != null) {
+                        Lien("Reprendre", { arretee = null; onReprendre(aReprendre) })
                     } else if (nouveaute != null) {
                         // Déborde vers le bas plutôt que de décaler l'écran. Sur un petit écran, il longe la durée.
                         val texte = if (gabarit === PETIT) "Version ${nouveaute.nom}" else "Version ${nouveaute.nom} disponible"

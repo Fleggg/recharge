@@ -33,7 +33,7 @@ object LienPartage {
 
         val recharge = Recharge(depart, cible, type, debut * 1000, debut * 1000 + minutes * MINUTE)
         val pasEncoreLancee = recharge.debut > maintenant + HEURE // au-delà d'un écart d'horloge
-        val oubliee = recharge.fin < maintenant - 12 * HEURE
+        val oubliee = maintenant > recharge.oubli
         return recharge.takeUnless { pasEncoreLancee || oubliee }
     }
 

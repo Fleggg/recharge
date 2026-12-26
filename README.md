@@ -1,6 +1,6 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 3.6](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.6.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.7](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.7.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
@@ -10,7 +10,11 @@ Application Android privée qui répond à une question : à quelle heure la Peu
 2. Choisir la borne.
 3. Toucher « J'ai lancé la recharge ! ».
 
-Pendant la charge, l'heure de fin et le temps restant s'affichent sur l'écran verrouillé. Le téléphone prévient 10 minutes avant la fin, même si l'application est fermée ou si le téléphone a redémarré. « Partager l'heure de fin » envoie un message avec un lien. L'ouvrir lance le même chrono, et donc la même alerte, sur l'autre téléphone.
+Pendant la charge, une seule notification suit la recharge sur l'écran verrouillé : l'heure de fin et le temps restant, une alerte qui sonne 10 minutes avant la fin, puis « Charge finie ». Elle fonctionne même si l'application est fermée ou si le téléphone a redémarré.
+
+« Arrêter » se rattrape pendant 10 secondes avec « Reprendre ». Douze heures après la fin, l'application revient d'elle-même au réglage.
+
+« Partager l'heure de fin » envoie un message avec un lien. L'ouvrir lance le même chrono, et donc la même alerte, sur l'autre téléphone.
 
 Prévue pour la version 156 ch (batterie de 54 kWh, 51 kWh utiles) avec le chargeur embarqué 11 kW.
 
@@ -26,6 +30,7 @@ L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le tél
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.7](apk/Recharge-e2008-3.7.apk) | 26 décembre 2026 | Une seule notification, du lancement à « Charge finie », retour automatique au réglage, « Reprendre » après un arrêt par erreur |
 | [3.6](apk/Recharge-e2008-3.6.apk) | 26 décembre 2026 | Titre de l'alerte raccourci : il n'est plus coupé sur l'écran verrouillé |
 | [3.5](apk/Recharge-e2008-3.5.apk) | 26 décembre 2026 | Un cran à 80 % sur la poignée de droite |
 | [3.4](apk/Recharge-e2008-3.4.apk) | 26 décembre 2026 | Nouvelle version cherchée à chaque ouverture, au lieu d'une fois par heure |

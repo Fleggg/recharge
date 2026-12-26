@@ -41,7 +41,7 @@ class EcranTest {
     private fun ouvrir(depart: Int = 20, reglages: Reglages = Reglages(), alerteAutorisee: Boolean = true, nouveaute: Version? = null) = regle.setContent {
         RechargeTheme {
             EcranRecharge(
-                reglages, recharge, alerteAutorisee, { retenus = it }, { recharge = it }, { recharge = null }, { partages += it }, {},
+                reglages, recharge, alerteAutorisee, { retenus = it }, { recharge = it }, { recharge = null }, { recharge = it }, { partages += it }, {},
                 nouveaute, { telechargee = it }, depart, { maintenant },
             )
         }
@@ -138,6 +138,49 @@ class EcranTest {
         regle.onNodeWithText("Arrêter").assertHeightIsAtLeast(Espaces.toucher).assertWidthIsAtLeast(Espaces.toucher).performClick()
         assertNull(recharge)
         regle.onNodeWithText("J'ai lancé la recharge !").assertIsDisplayed()
+    }
+
+    @Test fun reprendre() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
+        recharge = r
+        ouvrir(nouveaute = Version(8, "3.3"))
+        regle.onNodeWithText("Arrêter").performClick()
+        attendre(1000)
+        photo("17-reprendre")
+        regle.onNodeWithText("Version 3.3 disponible").assertDoesNotExist()
+        regle.onNodeWithText("Reprendre").assertIsDisplayed().assertHeightIsAtLeast(Espaces.toucher).performClick()
+        attendre(1000)
+        assertEquals(r, recharge)
+        // Sans réponse, il s'efface et laisse la place
+        regle.onNodeWithText("Arrêter").performClick()
+        regle.waitForIdle() // les 10 secondes partent une fois l'appui pris en compte
+        attendre(9_000)
+        regle.onNodeWithText("Reprendre").assertIsDisplayed()
+        attendre(2_000)
+        regle.onNodeWithText("Reprendre").assertDoesNotExist()
+        regle.onNodeWithText("Version 3.3 disponible").assertIsDisplayed()
+        assertNull(recharge)
+    }
+
+    /** Une recharge finie se quitte exprès : rien à rattraper. */
+    @Test fun rienAReprendreUneFoisFinie() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
+        recharge = r
+        maintenant = r.fin + MINUTE
+        ouvrir()
+        attendre()
+        regle.onNodeWithText("Nouvelle recharge").performClick()
+        attendre(1000)
+        regle.onNodeWithText("Reprendre").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "fr-rBE-w360dp-h640dp-xhdpi")
+    fun reprendrePetitEcran() {
+        recharge = Recharge.lancer(0, 100, TypeRecharge.PRISE_14A, depart0)
+        ouvrir(0, Reglages(100, TypeRecharge.PRISE_14A))
+        regle.onNodeWithText("Arrêter").performClick()
+        attendre(1000)
+        photo("18-reprendre-petit")
     }
 
     /** Le suivi dans ses cas délicats : niveau collé au bord, niveau proche de la cible, cible à 100 %. */

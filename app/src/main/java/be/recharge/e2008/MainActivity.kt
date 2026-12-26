@@ -24,6 +24,9 @@ class MainActivity : ComponentActivity() {
     private var alerteAutorisee by mutableStateOf(true)
     private var nouveaute by mutableStateOf<Version?>(null)
 
+    /** Pour que « Reprendre » ne fasse pas sonner une deuxième fois. */
+    private var avertiAvantArret = false
+
     private val demandeNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { verifierAutorisation() }
 
@@ -53,8 +56,9 @@ class MainActivity : ComponentActivity() {
                             putString("type", it.type.name)
                         }
                     },
-                    onLancer = ::lancer,
+                    onLancer = { lancer(it) },
                     onArreter = ::arreter,
+                    onReprendre = { lancer(it, averti = avertiAvantArret) },
                     onPartager = ::partager,
                     onAutoriserAlerte = ::ouvrirReglagesNotifications,
                     onTelecharger = { ouvrir(Intent(Intent.ACTION_VIEW, it.adresse.toUri())) },
@@ -75,6 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         recharge = memoire.recharge
+        if (recharge?.let { System.currentTimeMillis() > it.oubli } == true) arreter()
         verifierAutorisation()
         MiseAJour.verifier(this) { runOnUiThread { nouveaute = it } }
     }
@@ -83,7 +88,12 @@ class MainActivity : ComponentActivity() {
     private fun verifierAutorisation() {
         val avant = alerteAutorisee
         alerteAutorisee = Alerte.autorisee(this)
-        if (alerteAutorisee && !avant) recharge?.let { Alerte.afficherSuivi(this, it, System.currentTimeMillis()) }
+        if (alerteAutorisee && !avant) recharge?.let { afficher(it) }
+    }
+
+    private fun afficher(enCours: Recharge) {
+        val maintenant = System.currentTimeMillis()
+        if (maintenant < enCours.fin) Alerte.afficher(this, enCours, maintenant)
     }
 
     private fun ouvrirLien(intent: Intent) {
@@ -92,18 +102,19 @@ class MainActivity : ComponentActivity() {
         if (LienPartage.remplace(recue, memoire.recharge)) lancer(recue)
     }
 
-    private fun lancer(nouvelle: Recharge) {
-        val maintenant = System.currentTimeMillis()
+    private fun lancer(nouvelle: Recharge, averti: Boolean = false) {
         Alerte.annuler(this)
         memoire.recharge = nouvelle
+        memoire.averti = averti
         recharge = nouvelle
-        if (maintenant >= nouvelle.fin) return // lien ouvert trop tard : on montre que c'est fini, sans alerte
-        Alerte.programmer(this, nouvelle)
-        Alerte.afficherSuivi(this, nouvelle, maintenant)
+        if (System.currentTimeMillis() >= nouvelle.fin) return // lien ouvert trop tard : on montre que c'est fini, sans alerte
+        Alerte.programmer(this, nouvelle, averti)
+        afficher(nouvelle)
         if (notificationsADemander(this)) demandeNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun arreter() {
+        avertiAvantArret = memoire.averti
         Alerte.annuler(this)
         memoire.recharge = null
         recharge = null
