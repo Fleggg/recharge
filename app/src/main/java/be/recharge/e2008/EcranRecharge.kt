@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,6 +67,7 @@ fun EcranRecharge(
     onRetenir: (Reglages) -> Unit,
     onLancer: (Recharge) -> Unit,
     onArreter: () -> Unit,
+    onPartager: (Recharge) -> Unit,
     onAutoriserAlerte: () -> Unit,
     departInitial: Int = 20,
     horloge: () -> Long = System::currentTimeMillis,
@@ -95,13 +97,18 @@ fun EcranRecharge(
 
     val resultat: @Composable (Gabarit) -> Unit = { gabarit ->
         Column {
-            Text(vue.titre, style = Textes.ligne, color = Couleurs.brume, modifier = Modifier.semantics { heading() })
+            // Vide pendant le réglage, mais la ligne garde sa hauteur : rien ne bouge au lancement.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(vue.titre, style = Textes.ligne, color = Couleurs.brume, modifier = Modifier.weight(1f))
+                if (recharge != null && maintenant < recharge.fin) Lien("Arrêter", Couleurs.brume, onArreter)
+            }
             Text(
                 vue.duree,
                 style = Textes.duree.copy(fontSize = gabarit.duree.sp, lineHeight = gabarit.duree.sp),
                 color = Couleurs.lune,
                 maxLines = 1,
                 softWrap = false,
+                modifier = Modifier.semantics { heading() },
             )
             Text(vue.fin, style = Textes.fin, color = Couleurs.lune)
         }
@@ -150,7 +157,8 @@ fun EcranRecharge(
                 onLancer(Recharge.lancer(depart, cible, type, heure()))
             }
             maintenant >= recharge.fin -> Bouton("Nouvelle recharge", Couleurs.rose, Couleurs.nuit, onArreter)
-            else -> Bouton("Arrêter le chrono", Couleurs.nuitClaire, Couleurs.lune, onArreter)
+            // Même place et même forme que le bouton de lancement : un double appui n'arrête rien.
+            else -> Bouton("Partager l'heure de fin", Couleurs.rose, Couleurs.nuit) { onPartager(recharge) }
         }
     }
 
@@ -206,7 +214,7 @@ private fun energie(depart: Int, cible: Int, type: TypeRecharge): String {
 internal fun vueReglage(depart: Int, cible: Int, type: TypeRecharge, maintenant: Long): Vue {
     val minutes = estimer(depart, cible, type).minutes
     return Vue(
-        titre = "Recharge e-2008",
+        titre = "",
         duree = formaterDuree(minutes),
         fin = "Fin ${formaterMoment(maintenant, maintenant + minutes * MINUTE)}",
         energie = energie(depart, cible, type),
@@ -265,7 +273,7 @@ private fun Borne(type: TypeRecharge, minutes: Int, choisie: Boolean, hauteur: D
     }
 }
 
-/** Sous le chrono : la borne utilisée et l'heure de l'alerte. */
+/** Sous le chrono : la borne utilisée, et un avertissement si l'alerte ne peut pas sonner. */
 @Composable
 private fun Suivi(recharge: Recharge, maintenant: Long, alerteAutorisee: Boolean, onAutoriser: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -274,20 +282,22 @@ private fun Suivi(recharge: Recharge, maintenant: Long, alerteAutorisee: Boolean
             Spacer(Modifier.width(14.dp))
             Text(recharge.type.nom, style = Textes.ligne, color = Couleurs.lune)
         }
-        when {
-            maintenant >= recharge.fin -> Unit
-            !alerteAutorisee -> Column {
-                Text("Les notifications sont bloquées : pas d'alerte avant la fin.", style = Textes.detail, color = Couleurs.brume)
-                Box(
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button, onClick = onAutoriser),
-                    contentAlignment = Alignment.CenterStart,
-                ) { Text("Autoriser les notifications", style = Textes.ligne, color = Couleurs.rose) }
-            }
-            maintenant < recharge.alerte ->
-                Text("Notification à ${formaterHeure(recharge.alerte)}", style = Textes.detail, color = Couleurs.brume)
+        if (!alerteAutorisee && maintenant < recharge.fin) {
+            Text("Les notifications sont bloquées : pas d'alerte avant la fin.", style = Textes.detail, color = Couleurs.brume)
+            Lien("Autoriser les notifications", Couleurs.rose, onAutoriser)
         }
     }
+}
+
+/** Une action discrète. Sans `clip`, Compose étend la zone à toucher à 48 dp autour du texte. */
+@Composable
+private fun Lien(texte: String, couleur: Color, onClick: () -> Unit) {
+    Text(
+        texte,
+        style = Textes.ligne,
+        color = couleur,
+        modifier = Modifier.clickable(null, ripple(bounded = false), role = Role.Button, onClick = onClick),
+    )
 }
 
 @Composable

@@ -10,6 +10,7 @@ import kotlin.math.roundToInt
 
 private const val INSECABLE = "\u00A0"
 private val HEURE = DateTimeFormatter.ofPattern("HH:mm")
+private val JOUR = DateTimeFormatter.ofPattern("EEEE", Locale.FRANCE)
 
 /** 45 min, 3 h, 3 h 05 */
 fun formaterDuree(minutes: Int): String {
@@ -37,6 +38,13 @@ fun formaterCout(euros: Double): String {
 private fun Long.local(): ZonedDateTime = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault())
 
 fun formaterHeure(instant: Long): String = instant.local().format(HEURE)
+
+/** Le message à envoyer. Il peut être lu plus tard, donc un autre jour est nommé : « dimanche à 01:10 ». */
+fun messagePartage(maintenant: Long, recharge: Recharge): String {
+    val fin = recharge.fin.local()
+    val jour = if (fin.toLocalDate() == maintenant.local().toLocalDate()) "" else fin.format(JOUR) + " "
+    return "e-2008 prête ${jour}à ${formaterHeure(recharge.fin)}, chargée à ${recharge.cible}$INSECABLE%."
+}
 
 /** « à 19:52 », « demain à 06:25 » */
 fun formaterMoment(maintenant: Long, instant: Long): String {

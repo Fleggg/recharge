@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
     private var alerteAutorisee by mutableStateOf(true)
 
     private val demandeNotifications =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { alerteAutorisee = Alerte.autorisee(this) }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { verifierAutorisation() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onLancer = ::lancer,
                     onArreter = ::arreter,
+                    onPartager = ::partager,
                     onAutoriserAlerte = ::ouvrirReglagesNotifications,
                 )
             }
@@ -60,13 +61,21 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         recharge = memoire.recharge
+        verifierAutorisation()
+    }
+
+    /** Si les notifications viennent d'être autorisées, le temps restant doit apparaître tout de suite. */
+    private fun verifierAutorisation() {
+        val avant = alerteAutorisee
         alerteAutorisee = Alerte.autorisee(this)
+        if (alerteAutorisee && !avant) recharge?.let { Alerte.afficherSuivi(this, it, System.currentTimeMillis()) }
     }
 
     private fun lancer(nouvelle: Recharge) {
         memoire.recharge = nouvelle
         recharge = nouvelle
         Alerte.programmer(this, nouvelle)
+        Alerte.afficherSuivi(this, nouvelle, System.currentTimeMillis())
         if (notificationsADemander(this)) demandeNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
@@ -74,6 +83,13 @@ class MainActivity : ComponentActivity() {
         Alerte.annuler(this)
         memoire.recharge = null
         recharge = null
+    }
+
+    private fun partager(enCours: Recharge) {
+        val envoi = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, messagePartage(System.currentTimeMillis(), enCours))
+        startActivity(Intent.createChooser(envoi, null))
     }
 
     private fun ouvrirReglagesNotifications() {

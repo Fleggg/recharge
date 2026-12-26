@@ -1,16 +1,31 @@
 # Recharge e-2008
 
+**[Télécharger la dernière version : 2.1](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-2.1.apk)** (Android 8 ou plus récent)
+
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
 1. Régler le niveau actuel et le niveau voulu en glissant les deux poignées de la batterie.
 2. Choisir la borne.
-3. Toucher « J'ai lancé la recharge ! ». Le téléphone prévient 10 minutes avant la fin, même si l'application est fermée ou si le téléphone a redémarré.
+3. Toucher « J'ai lancé la recharge ! ».
+
+Pendant la charge, l'heure de fin et le temps restant s'affichent sur l'écran verrouillé. Le téléphone prévient 10 minutes avant la fin, même si l'application est fermée ou si le téléphone a redémarré. « Partager l'heure de fin » l'envoie par message.
 
 Prévue pour la version 156 ch (batterie de 54 kWh, 51 kWh utiles) avec le chargeur embarqué 11 kW. Aucune connexion internet, aucune donnée envoyée.
 
 ## Installer
 
-Android 8 ou plus récent. L'application n'est pas sur le Play Store : ouvrir l'APK sur le téléphone et autoriser l'installation depuis cette source.
+L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le téléphone, puis l'APK téléchargé, et autoriser l'installation depuis cette source. Une nouvelle version s'installe par-dessus la précédente et garde les réglages.
+
+## Versions
+
+| Version | Date | Changements |
+|---|---|---|
+| [2.1](apk/Recharge-e2008-2.1.apk) | 26 décembre 2026 | Temps restant sur l'écran verrouillé, partage de l'heure de fin, écran encore allégé |
+| [2.0](apk/Recharge-e2008-2.0.apk) | 26 décembre 2026 | Refonte en bleu nuit, chrono, notification 10 minutes avant la fin |
+| [1.1](apk/Recharge-e2008-1.1.apk) | 26 décembre 2026 | Heure de débranchement, frais d'occupation, météo (retirés depuis) |
+| 1.0 | 26 décembre 2026 | Première version, APK non conservé |
+
+Android refuse de revenir à une version plus ancienne : il faut d'abord désinstaller l'application.
 
 ## Modifier les prix ou les puissances
 
@@ -33,14 +48,14 @@ Tout est dans [`ChargeModel.kt`](app/src/main/java/be/recharge/e2008/ChargeModel
 - **Prix des bornes** : enquête Testachats publiée le 4 décembre 2026. Pour « 100 kW ou plus », milieu entre 0,71 € (jusqu'à 150 kW) et 0,84 € (au-delà).
 - **Prix sur prise** : estimation d'un tarif ménager wallon, taxes et réseau compris.
 
-Limite connue : par temps froid, une recharge rapide dure plus longtemps qu'annoncé, et l'alerte arrive donc trop tôt. Une borne de 22 kW ou moins n'est presque pas concernée.
+Limites connues : une heure de fin partagée est un simple message, elle ne déclenche pas d'alerte sur le téléphone qui le reçoit. Par temps froid, une recharge rapide dure plus longtemps qu'annoncé, et l'alerte arrive donc trop tôt. Une borne de 22 kW ou moins n'est presque pas concernée.
 
 ## Organisation du code
 
 | Fichier | Rôle |
 |---|---|
 | `ChargeModel.kt` | Bornes, courbe de charge, durée, énergie, coût |
-| `Chrono.kt` | Recharge en cours, alarme, notification, reprise après redémarrage |
+| `Chrono.kt` | Recharge en cours, temps restant, alerte, reprise après redémarrage |
 | `EcranRecharge.kt` | L'unique écran |
 | `Batterie.kt` | La batterie : curseur à deux poignées, puis avancement |
 | `Format.kt`, `Theme.kt` | Textes, couleurs, typographie |
@@ -51,7 +66,12 @@ Ouvrir le dossier dans Android Studio, ou, avec un JDK 21 et le SDK Android 36 :
 
     ./gradlew :app:testDebugUnitTest :app:assembleRelease
 
-Augmenter `versionCode` dans `app/build.gradle.kts` à chaque nouvelle version.
+## Publier une nouvelle version
+
+1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
+2. Compiler avec la clé de signature.
+3. Copier l'APK dans `apk/`, sous le nom `Recharge-e2008-<version>.apk`.
+4. Dans ce fichier, mettre à jour le lien du haut et ajouter une ligne au tableau des versions.
 
 ## Clé de signature
 

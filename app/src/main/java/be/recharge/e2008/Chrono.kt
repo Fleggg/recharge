@@ -73,10 +73,15 @@ class Memoire(contexte: Context) {
         set(valeur) = prefs.edit(commit = true) { putBoolean("averti", valeur) }
 }
 
-/** Programme l'alerte de fin. Android la déclenche même si l'application est fermée. */
+/**
+ * Ce que le téléphone affiche hors de l'application : le temps restant pendant toute la charge,
+ * puis l'alerte 10 minutes avant la fin. Android s'en charge même si l'application est fermée.
+ */
 object Alerte {
     private const val CANAL = "fin-de-recharge"
+    private const val CANAL_SUIVI = "recharge-en-cours"
     private const val NOTIFICATION = 1
+    private const val NOTIFICATION_SUIVI = 2
 
     fun programmer(contexte: Context, recharge: Recharge) {
         val alarmes = contexte.getSystemService(AlarmManager::class.java)
@@ -90,13 +95,51 @@ object Alerte {
 
     fun annuler(contexte: Context) {
         contexte.getSystemService(AlarmManager::class.java).cancel(intention(contexte))
-        NotificationManagerCompat.from(contexte).cancel(NOTIFICATION)
+        NotificationManagerCompat.from(contexte).run {
+            cancel(NOTIFICATION)
+            cancel(NOTIFICATION_SUIVI)
+        }
     }
 
     fun autorisee(contexte: Context): Boolean {
         val gestionnaire = NotificationManagerCompat.from(contexte)
         return gestionnaire.areNotificationsEnabled() &&
             gestionnaire.getNotificationChannel(CANAL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /**
+     * Temps restant sur l'écran verrouillé, sans son. Le compte à rebours est tenu par Android :
+     * l'application ne tourne pas et la notification disparaît d'elle-même à la fin.
+     */
+    @SuppressLint("MissingPermission") // vérifié par areNotificationsEnabled()
+    fun afficherSuivi(contexte: Context, recharge: Recharge, maintenant: Long) {
+        val gestionnaire = NotificationManagerCompat.from(contexte)
+        if (maintenant >= recharge.fin || !gestionnaire.areNotificationsEnabled()) return
+        gestionnaire.createNotificationChannel(
+            // Importance normale mais sans son : une notification « silencieuse » est souvent masquée
+            // sur l'écran verrouillé.
+            NotificationChannel(CANAL_SUIVI, "Recharge en cours", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+            },
+        )
+        gestionnaire.notify(
+            NOTIFICATION_SUIVI,
+            notification(contexte, CANAL_SUIVI)
+                .setContentTitle("Fin ${formaterMoment(maintenant, recharge.fin)}")
+                .setContentText("Charge jusqu'à ${recharge.cible}\u00A0%")
+                .setWhen(recharge.fin)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setTimeoutAfter(recharge.fin - maintenant)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setRequestPromotedOngoing(true) // Android 16 : aussi dans la barre d'état
+                .build(),
+        )
     }
 
     @SuppressLint("MissingPermission") // vérifié par autorisee()
@@ -112,23 +155,28 @@ object Alerte {
             1 -> "Recharge terminée dans 1 minute"
             else -> "Recharge terminée dans $reste minutes"
         }
-        val ouvrir = PendingIntent.getActivity(
-            contexte, 0, Intent(contexte, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-        )
         gestionnaire.notify(
             NOTIFICATION,
-            NotificationCompat.Builder(contexte, CANAL)
-                .setSmallIcon(R.drawable.ic_type2_tri)
-                .setColor(contexte.getColor(R.color.rose))
+            notification(contexte, CANAL)
                 .setContentTitle(titre)
                 .setContentText("${recharge.cible}\u00A0% à ${formaterHeure(recharge.fin)}. Pensez à libérer la borne.")
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentIntent(ouvrir)
                 .setAutoCancel(true)
                 .build(),
         )
     }
+
+    /** Base commune : visible en entier sur l'écran verrouillé, et ouvre l'application. */
+    private fun notification(contexte: Context, canal: String) = NotificationCompat.Builder(contexte, canal)
+        .setSmallIcon(R.drawable.ic_type2_tri)
+        .setColor(contexte.getColor(R.color.rose))
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setContentIntent(
+            PendingIntent.getActivity(
+                contexte, 0, Intent(contexte, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            ),
+        )
 
     private fun intention(contexte: Context): PendingIntent = PendingIntent.getBroadcast(
         contexte, 0, Intent(contexte, AlerteReceiver::class.java),
@@ -147,13 +195,14 @@ class AlerteReceiver : BroadcastReceiver() {
     }
 }
 
-/** Android oublie les alarmes quand le téléphone redémarre ou que l'application est mise à jour. */
+/** Android oublie alarmes et notifications quand le téléphone redémarre ou que l'application est mise à jour. */
 class RedemarrageReceiver : BroadcastReceiver() {
     override fun onReceive(contexte: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val memoire = Memoire(contexte)
         val recharge = memoire.recharge ?: return
         if (!memoire.averti) Alerte.programmer(contexte, recharge)
+        Alerte.afficherSuivi(contexte, recharge, System.currentTimeMillis())
     }
 }
 

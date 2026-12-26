@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,11 +34,12 @@ class EcranTest {
     private var maintenant = depart0
     private var recharge by mutableStateOf<Recharge?>(null)
     private var retenus: Reglages? = null
+    private val partages = mutableListOf<Recharge>()
 
     private fun ouvrir(depart: Int = 20, reglages: Reglages = Reglages(), alerteAutorisee: Boolean = true) = regle.setContent {
         RechargeTheme {
             EcranRecharge(
-                reglages, recharge, alerteAutorisee, { retenus = it }, { recharge = it }, { recharge = null }, {},
+                reglages, recharge, alerteAutorisee, { retenus = it }, { recharge = it }, { recharge = null }, { partages += it }, {},
                 depart, { maintenant },
             )
         }
@@ -58,7 +60,6 @@ class EcranTest {
         attendre()
         assertEquals(depart0 + 190 * MINUTE, recharge!!.fin)
         regle.onNodeWithText("1\u00A0h\u00A056").assertIsDisplayed()
-        regle.onNodeWithText("Notification à 19:42").assertIsDisplayed()
         photo("3-chrono")
 
         maintenant = recharge!!.fin + 3 * MINUTE
@@ -98,6 +99,22 @@ class EcranTest {
         attendre()
         assertEquals(86, retenus!!.cible)
         photo("5-poignees-proches")
+    }
+
+    @Test fun partagerPuisArreter() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, depart0)
+        recharge = r
+        ouvrir()
+        regle.onNodeWithText("Partager l'heure de fin").performClick()
+        assertEquals(listOf(r), partages)
+        assertEquals(r, recharge)
+        // La zone à toucher dépasse le texte d'une dizaine de dp
+        regle.onRoot().performTouchInput {
+            val b = regle.onNodeWithText("Arrêter").fetchSemanticsNode().boundsInRoot
+            click(androidx.compose.ui.geometry.Offset(b.center.x, b.bottom + 12f))
+        }
+        assertNull(recharge)
+        regle.onNodeWithText("J'ai lancé la recharge !").assertIsDisplayed()
     }
 
     @Test fun notificationsBloquees() {

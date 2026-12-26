@@ -86,6 +86,46 @@ class ChronoTest {
         assertEquals(0, notifications.size())
     }
 
+    @Test fun `temps restant pendant toute la charge`() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(16, 42))
+        Alerte.afficherSuivi(contexte, r, r.debut)
+        val n = notifications.allNotifications.single()
+        assertEquals("Fin à\u00A019:52", titre())
+        assertEquals("Charge jusqu'à 80\u00A0%", n.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(r.fin, n.`when`)
+        assertTrue(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertTrue(n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        assertEquals(190 * MINUTE, n.timeoutAfter) // disparaît d'elle-même à la fin
+        assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility)
+        assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
+        val canal = contexte.getSystemService(NotificationManager::class.java).getNotificationChannel(n.channelId)
+        assertNull(canal.sound)
+
+        // L'alerte s'ajoute, puis tout disparaît quand on arrête
+        Alerte.avertir(contexte, r, r.alerte)
+        assertEquals(2, notifications.size())
+        Alerte.annuler(contexte)
+        assertEquals(0, notifications.size())
+
+        Alerte.afficherSuivi(contexte, r, r.fin)
+        assertEquals(0, notifications.size())
+    }
+
+    @Test fun `le temps restant revient apres un redemarrage, meme si l'alerte est passee`() {
+        memoire.recharge = Recharge.lancer(20, 80, TypeRecharge.RUE_11, System.currentTimeMillis())
+        memoire.averti = true
+        RedemarrageReceiver().onReceive(contexte, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertEquals(1, notifications.size())
+        assertTrue(alarmes.scheduledAlarms.isEmpty())
+    }
+
+    @Test fun `message a partager`() {
+        val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(16, 42))
+        assertEquals("e-2008 prête à 19:52, chargée à 80\u00A0%.", messagePartage(instant(17, 0), r))
+        val nuit = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(22, 0)) // un samedi
+        assertEquals("e-2008 prête dimanche à 01:10, chargée à 80\u00A0%.", messagePartage(instant(22, 5), nuit))
+    }
+
     @Test fun `l'alarme est reposee apres un redemarrage`() {
         val r = Recharge.lancer(20, 80, TypeRecharge.RUE_7, System.currentTimeMillis())
         memoire.recharge = r
