@@ -56,6 +56,15 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        // Un lien ne compte qu'à sa première ouverture, pas quand l'écran tourne ou revient de l'historique.
+        val dejaVu = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!dejaVu) ouvrirLien(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ouvrirLien(intent)
     }
 
     override fun onResume() {
@@ -71,11 +80,20 @@ class MainActivity : ComponentActivity() {
         if (alerteAutorisee && !avant) recharge?.let { Alerte.afficherSuivi(this, it, System.currentTimeMillis()) }
     }
 
+    private fun ouvrirLien(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
+        val recue = LienPartage.lire(intent.dataString, System.currentTimeMillis()) ?: return
+        if (LienPartage.remplace(recue, memoire.recharge)) lancer(recue)
+    }
+
     private fun lancer(nouvelle: Recharge) {
+        val maintenant = System.currentTimeMillis()
+        Alerte.annuler(this)
         memoire.recharge = nouvelle
         recharge = nouvelle
+        if (maintenant >= nouvelle.fin) return // lien ouvert trop tard : on montre que c'est fini, sans alerte
         Alerte.programmer(this, nouvelle)
-        Alerte.afficherSuivi(this, nouvelle, System.currentTimeMillis())
+        Alerte.afficherSuivi(this, nouvelle, maintenant)
         if (notificationsADemander(this)) demandeNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 

@@ -121,9 +121,12 @@ class ChronoTest {
 
     @Test fun `message a partager`() {
         val r = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(16, 42))
-        assertEquals("e-2008 prête à 19:52, chargée à 80\u00A0%.", messagePartage(instant(17, 0), r))
+        assertEquals(
+            "e-2008 prête à 19:52, chargée à 80\u00A0%.\nPour recevoir l'alerte aussi : ${LienPartage.ecrire(r)}",
+            messagePartage(instant(17, 0), r),
+        )
         val nuit = Recharge.lancer(20, 80, TypeRecharge.RUE_11, instant(22, 0)) // un samedi
-        assertEquals("e-2008 prête dimanche à 01:10, chargée à 80\u00A0%.", messagePartage(instant(22, 5), nuit))
+        assertTrue(messagePartage(instant(22, 5), nuit).startsWith("e-2008 prête dimanche à 01:10, chargée à 80\u00A0%."))
     }
 
     @Test fun `l'alarme est reposee apres un redemarrage`() {

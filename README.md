@@ -1,6 +1,6 @@
 # Recharge e-2008
 
-**[Télécharger la dernière version : 3.0](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.0.apk)** (Android 8 ou plus récent)
+**[Télécharger la dernière version : 3.1](https://github.com/Fleggg/recharge/raw/main/apk/Recharge-e2008-3.1.apk)** (Android 8 ou plus récent)
 
 Application Android privée qui répond à une question : à quelle heure la Peugeot e-2008 aura-t-elle fini de charger ?
 
@@ -10,9 +10,9 @@ Application Android privée qui répond à une question : à quelle heure la Peu
 2. Choisir la borne.
 3. Toucher « J'ai lancé la recharge ! ».
 
-Pendant la charge, l'heure de fin et le temps restant s'affichent sur l'écran verrouillé. Le téléphone prévient 10 minutes avant la fin, même si l'application est fermée ou si le téléphone a redémarré. « Partager l'heure de fin » l'envoie par message.
+Pendant la charge, l'heure de fin et le temps restant s'affichent sur l'écran verrouillé. Le téléphone prévient 10 minutes avant la fin, même si l'application est fermée ou si le téléphone a redémarré. « Partager l'heure de fin » envoie un message avec un lien. L'ouvrir lance le même chrono, et donc la même alerte, sur l'autre téléphone.
 
-Prévue pour la version 156 ch (batterie de 54 kWh, 51 kWh utiles) avec le chargeur embarqué 11 kW. Aucune connexion internet, aucune donnée envoyée.
+Prévue pour la version 156 ch (batterie de 54 kWh, 51 kWh utiles) avec le chargeur embarqué 11 kW. L'application ne se connecte pas à internet et n'envoie aucune donnée.
 
 ## Installer
 
@@ -22,6 +22,7 @@ L'application n'est pas sur le Play Store : ouvrir le lien ci-dessus sur le tél
 
 | Version | Date | Changements |
 |---|---|---|
+| [3.1](apk/Recharge-e2008-3.1.apk) | 26 décembre 2026 | Le lien partagé fait sonner l'autre téléphone |
 | [3.0](apk/Recharge-e2008-3.0.apk) | 26 décembre 2026 | Nouveau design system, batterie redessinée, retour tactile sur les poignées |
 | [2.1](apk/Recharge-e2008-2.1.apk) | 26 décembre 2026 | Temps restant sur l'écran verrouillé, partage de l'heure de fin, écran encore allégé |
 | [2.0](apk/Recharge-e2008-2.0.apk) | 26 décembre 2026 | Refonte en bleu nuit, chrono, notification 10 minutes avant la fin |
@@ -51,7 +52,7 @@ Tout est dans [`ChargeModel.kt`](app/src/main/java/be/recharge/e2008/ChargeModel
 - **Prix des bornes** : enquête Testachats publiée le 4 décembre 2026. Pour « 100 kW ou plus », milieu entre 0,71 € (jusqu'à 150 kW) et 0,84 € (au-delà).
 - **Prix sur prise** : estimation d'un tarif ménager wallon, taxes et réseau compris.
 
-Limites connues : une heure de fin partagée est un simple message, elle ne déclenche pas d'alerte sur le téléphone qui le reçoit. Par temps froid, une recharge rapide dure plus longtemps qu'annoncé, et l'alerte arrive donc trop tôt. Une borne de 22 kW ou moins n'est presque pas concernée.
+Limite connue : par temps froid, une recharge rapide dure plus longtemps qu'annoncé, et l'alerte arrive donc trop tôt. Une borne de 22 kW ou moins n'est presque pas concernée.
 
 ## Organisation du code
 
@@ -62,7 +63,18 @@ Limites connues : une heure de fin partagée est un simple message, elle ne déc
 | `EcranRecharge.kt` | L'unique écran |
 | `Jauge.kt` | La batterie : curseur à deux poignées, puis avancement |
 | `Composants.kt`, `Design.kt` | Le design system |
+| `LienPartage.kt` | Le lien qui lance le même chrono sur l'autre téléphone |
 | `Format.kt` | Durées, heures, montants, message à partager |
+
+## Lien partagé
+
+Exemple : `https://fleggg.github.io/recharge/#20-80-RUE_11-1798301403-190`, soit départ, cible, borne, début en secondes Unix, durée en minutes. Tout est après le `#`, que le navigateur n'envoie jamais au serveur.
+
+- Avec l'application installée, Android l'ouvre directement. Sinon, une page affiche l'heure de fin et un bouton vers l'application.
+- La recharge lancée en dernier l'emporte. Toucher deux fois le même lien, ou son propre lien, ne change rien.
+- Les deux chronos sont ensuite indépendants : arrêter l'un n'arrête pas l'autre.
+
+La page et l'association avec l'application sont dans le dépôt [Fleggg.github.io](https://github.com/Fleggg/Fleggg.github.io). Il contient l'empreinte publique de la clé de signature : si la clé change, il faut la mettre à jour.
 
 ## Design system
 

@@ -19,10 +19,26 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Lien partagé. Android l'ouvre sans passer par le navigateur s'il trouve l'empreinte de la
+                 clé de signature dans https://fleggg.github.io/.well-known/assetlinks.json -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="fleggg.github.io" android:pathPrefix="/recharge/" />
+            </intent-filter>
+            <!-- Bouton de la page web, quand le lien s'est quand même ouvert dans le navigateur. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="recharge" android:host="chrono" />
             </intent-filter>
         </activity>
 

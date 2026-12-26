@@ -43,7 +43,8 @@ fun formaterHeure(instant: Long): String = instant.local().format(HEURE)
 fun messagePartage(maintenant: Long, recharge: Recharge): String {
     val fin = recharge.fin.local()
     val jour = if (fin.toLocalDate() == maintenant.local().toLocalDate()) "" else fin.format(JOUR) + " "
-    return "e-2008 prête ${jour}à ${formaterHeure(recharge.fin)}, chargée à ${recharge.cible}$INSECABLE%."
+    return "e-2008 prête ${jour}à ${formaterHeure(recharge.fin)}, chargée à ${recharge.cible}$INSECABLE%.\n" +
+        "Pour recevoir l'alerte aussi : ${LienPartage.ecrire(recharge)}"
 }
 
 /** « à » ou « demain à », selon le jour de [instant]. */
